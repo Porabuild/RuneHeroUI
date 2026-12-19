@@ -5,7 +5,7 @@
 
 ## Overview
 
-- **Crate:** `rune-heroui` (`0.17.1`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
+- **Crate:** `rune-heroui` (`0.18.0`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
 - **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "2d290c880c392249b4452c8865fdda2c8ea63514"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
 - **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
@@ -20,7 +20,7 @@
 ```toml
 [dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514" }
-rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.17.1" }
+rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.18.0" }
 ```
 
 Default Cargo (`libgit2`) resolves both git dependencies directly with no `CARGO_NET_GIT_FETCH_WITH_CLI` or `[patch.crates-io]` entries.
