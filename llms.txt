@@ -1,0 +1,285 @@
+# RuneHeroUI — llms.txt
+
+> Single-crate Rust UI component library built on [`anomalyco/rune`](https://github.com/anomalyco/rune) (`rune-kit` + `rune-headless`).
+> 66 component tiles plus 3 module extras (`HeroIcon`, `HoverCard`, `CommandPalette`), OKLCH/OKLab semantic tokens, 245 embedded Lucide icons, and a headless runtime.
+
+## Overview
+
+- **Crate:** `rune-heroui` (`0.17.0`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
+- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8"` with zero `[patch.crates-io]` entries
+- **Repository:** `https://github.com/Porabuild/RuneHeroUI`
+- **API docs (rustdoc):** `https://porabuild.github.io/RuneHeroUI/`
+- **License:** `Apache-2.0 AND ISC AND MIT` (see `LICENSE` and `NOTICE`)
+
+**Scope note.** This file documents `rune-heroui` on `anomalyco/rune` only. Do **not** emit GPUI APIs (`gpui::*`, `Render`, `IntoElement`, `app_focus_root`, `cx.listener`, `ThemeProvider`) or legacy design-token names (`content1..4`, numbered 50–900 color scales, `primary`/`secondary` as `Color`, or components `Navbar`, `Image`, `User`, `Spacer`, `Snippet`).
+
+## Installation
+
+```toml
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8" }
+rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.17.0" }
+```
+
+Default Cargo (`libgit2`) resolves both git dependencies directly with no `CARGO_NET_GIT_FETCH_WITH_CLI` or `[patch.crates-io]` entries.
+
+### Cargo Features
+
+| Feature | Default | Enables | Purpose |
+| --- | --- | --- | --- |
+| `components` | Yes | `theme`, `dep:rune-headless`, `dep:rune-kit` | All components, `kit`, `headless`, root re-exports, gallery binary, and examples |
+| `theme` | via `components` | `core`, `dep:rune-kit-core` | `Theme` / `ThemeBuilder`, `kit_adapter`, `HeroTokens`, skins, and 245 Lucide icons |
+| `core` | via `theme` | — | Pure vocabularies, OKLCH/OKLab math, formatting, validation, selection, and filtering |
+| `serde` | No | `theme`, `dep:serde`, `dep:serde_json` | Sparse JSON `ThemeDocument` serialization/deserialization |
+| `keys-overlay` | No | `rune/keys-overlay` | Keycap and click-ripple overlays (`--keys`, `--pointer`) for headless video capture |
+
+### Crate Exports
+
+| Path | Feature | What it provides |
+| --- | --- | --- |
+| `rune_heroui::rune` | always | Re-export of `rune` |
+| `rune_heroui::RgbaColor` | always | Alias for linear-sRGB `rune::Color` |
+| `rune_heroui::core` | `core` | Semantic role/variant/size enums, OKLCH/OKLab helpers, formatting, validation, selection, filtering |
+| `rune_heroui::theme` | `theme` | `Appearance`, `Theme`, `ThemeBuilder`, `HeroTokens`, `kit`, `to_kit`, `kit_theme`, `kit_theme_pair`, `IconName`, `kit_glyphs`, skins, and `ThemeDocument` (`serde`) |
+| `rune_heroui::kit_core` | `theme` | Re-export of `rune_kit_core` |
+| `rune_heroui::components` | `components` | `display`, `buttons`, `forms`, `overlays`, `colors`, `dates`, and `common` (also re-exported at crate root) |
+| `rune_heroui::kit` | `components` | Re-export of `rune_kit` (`kit::Callout`, `kit::Table`, `kit::Badge`, `kit::Keybind`, `kit::Tree`, `kit::Button`, `kit::Card`) |
+| `rune_heroui::headless` | `components` | Re-export of `rune_headless` |
+| `rune_heroui::{Kit, KitCx, KitEnv, KitExt, KitTheme, State, root}` | `components` | Re-exported `rune_kit` runtime types and root layer mounter |
+
+## Core Conventions
+
+- **Pure view functions:** Rune views take `fn(&State, &mut Cx<State>) -> El` (or `fn(cx: &mut Cx<()>) -> El`). There is no `Render` trait or retained widget entity.
+- **Shared theme `Kit`:** Call `let k = rune_heroui::theme::kit(cx.system_dark());` for default light/dark kits, or `to_kit(&theme)` / `kit_theme(theme)` / `kit_theme_pair(light, dark)` for custom themes. Prefer `theme::kit(dark)` over bare `kit(dark)` for clarity because `rune_heroui::kit` is also the `rune_kit` module path in type/path position.
+- **`Color` vs `RgbaColor`:** At the crate root, `Color` is the semantic role enum (`Default | Accent | Success | Warning | Danger`). Use `RgbaColor` (`rune::Color`) for linear-sRGB RGBA values.
+- **Two-part overlay layer contract:** Inline widgets end in `.build(k) -> El`. Overlays and picker popovers (`AlertDialog`, `Autocomplete`, `ComboBox`, `CommandPalette`, `DatePicker`, `DateRangePicker`, `Drawer`, `Dropdown`, `HoverCard`, `Modal`, `Popover`, `Select`, `ToastRegion`, `Tooltip`, `ColorPicker`) take `.build(k, &mut layer) -> El`, returning the trigger inline and pushing floating surfaces into `layer: Vec<El>`. Mount once at the root with `rune_heroui::root(body, layer)`.
+
+### Minimal App
+
+```rust,no_run
+use rune::{AppSpec, Cx, El, col, row, spacer};
+use rune_heroui::{
+    Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Color, Switch,
+    Text, TextColor, TextSize, Variant, root, theme,
+};
+
+#[derive(Default)]
+struct State {
+    on: bool,
+    presses: usize,
+}
+
+fn view(s: &State, cx: &mut Cx<State>) -> El {
+    let k = theme::kit(cx.system_dark());
+    let layer = Vec::new();
+
+    let card = Card::new()
+        .w(360.0)
+        .padding(20.0)
+        .gap(16.0)
+        .header(
+            CardHeader::new()
+                .child(CardTitle::new("RuneHeroUI").build(k))
+                .child(CardDescription::new("Native Rust UI components on Rune.").build(k))
+                .build(k),
+        )
+        .content(
+            CardContent::new()
+                .child(
+                    Switch::new(s.on)
+                        .label("Studio lights")
+                        .color(Color::Success)
+                        .on_toggle(|s: &mut State| s.on = !s.on)
+                        .build(k),
+                )
+                .build(k),
+        )
+        .footer(
+            CardFooter::new()
+                .child(
+                    Text::new(format!("Presses: {}", s.presses))
+                        .size(TextSize::Xs)
+                        .color(TextColor::Muted)
+                        .build(k),
+                )
+                .child(spacer())
+                .child(
+                    Button::new("Toggle")
+                        .variant(Variant::Primary)
+                        .on_press(|s: &mut State| {
+                            s.on = !s.on;
+                            s.presses += 1;
+                        })
+                        .build(k),
+                )
+                .build(k),
+        )
+        .build(k);
+
+    root(row().w_full().h_full().center().fill(k.c.page).child(col().child(card)), layer)
+}
+
+fn main() {
+    rune::run(AppSpec::new("Hello — RuneHeroUI", (460.0, 340.0), State::default, view));
+}
+```
+
+### `rune-kit` Interop
+
+```rust,no_run
+use rune_heroui::rune::{Cx, El, col};
+use rune_heroui::{Button, Color, RgbaColor, Variant, kit, root, theme};
+
+fn view(cx: &mut Cx<()>) -> El {
+    let k = theme::kit(cx.system_dark());
+    let layer = Vec::new();
+    let _role: Color = Color::Accent;
+    let _ink: RgbaColor = RgbaColor::WHITE;
+
+    let body = col()
+        .padding(16.0)
+        .gap(12.0)
+        .fill(k.c.page)
+        .child(Button::new("Save").variant(Variant::Primary).build(k))
+        .child(
+            kit::Callout::info()
+                .title("Shared tokens")
+                .description("RuneHeroUI and native rune-kit widgets switch themes together.")
+                .build(k),
+        );
+
+    root(body, layer)
+}
+```
+
+## Theming, Color Math & Icons
+
+- **Themes:** `Theme::light()`, `Theme::dark()`, `Theme::builder(id, base)` with setters including `appearance`, `radius`, `field_radius`, `border_width`, `disabled_opacity`, `cursor_interactive`, `tabs_hover_opacity`, `tooltip_cooldown_ms`, `long_press_ms`, `hover_fade_ms`, `tooltip_delay_ms`, `tooltip_close_delay_ms`, `background`, `foreground`, `muted`, `border`, `separator`, `focus`, `link`, `backdrop`, `surface`, `surface_levels`, `overlay`, `segment`, `role`, `role_hover`, `accent`, `accent_hover`, `vibrant_palette`, `field`, `field_placeholder`, `field_border`, and `.build()`.
+- **Color math (`rune_heroui::core`):** `oklch(l, c, h)`, `oklcha(l, c, h, alpha)`, `with_alpha(color, alpha)`, `mix_oklab(a, b, t)`, `soft_mix(color, percent)`, `mix(a, b, t)`, `readable_color(background)`.
+- **JSON themes (`serde` feature):** `ThemeDocument::from_json(json)`, `ThemeDocument::theme_from_json(json)`, `doc.to_json()`, `ThemeDocument::from_theme(id, base, &theme)`, `doc.to_theme()`. Sparse override documents keep derived hover and soft mixes live.
+- **Icons (`rune_heroui::theme::icons`):** `IconName` (245 embedded icons from `lucide-static` v1.31.0), `LUCIDE_VERSION`, `kit_glyphs`. No runtime asset loader required.
+
+## Component Inventory
+
+66 tiles plus 3 extras (`HeroIcon`, `HoverCard`, `CommandPalette`) across 6 Rust modules (all re-exported at the crate root under `components`).
+
+### `display` (`rune_heroui::components::display`) — 11 tiles + `HeroIcon`
+
+- Alert: `Alert`, `AlertStatus`
+- Avatar: `Avatar`, `AvatarGroup`, `AvatarGroupCount`, `AvatarGroupOverlap`, `AvatarSize`, `AvatarVariant`
+- Card: `Card`, `CardContent`, `CardDescription`, `CardFooter`, `CardHeader`, `CardTitle`, `CardVariant`
+- HeroIcon *(extra)*: `HeroIcon`, `HeroIconSize`
+- ProgressCircle: `ProgressCircle`
+- ScrollShadow: `ScrollShadow`, `ScrollShadowVisibility`
+- Separator: `Separator`, `SeparatorVariant`
+- Skeleton: `Skeleton`
+- Spinner: `Spinner`, `SpinnerSize`
+- Surface: `Surface`, `SurfaceVariant`
+- Table: `Table`, `TableAlign`, `TableCell`, `TableColumn`, `TableRow`, `TableSort`, `TableSortDirection`, `TableVariant`
+- Typography: `Code`, `Heading`, `HeadingLevel`, `Text`, `TextAlign`, `TextColor`, `TextSize`, `TextWeight`
+
+### `buttons` (`rune_heroui::components::buttons`) — 15 tiles
+
+- Accordion: `Accordion`, `AccordionItem`, `AccordionVariant`
+- Badge: `Badge`, `BadgeAnchor`, `BadgePlacement`, `BadgeVariant`
+- Breadcrumbs: `BreadcrumbItem`, `Breadcrumbs`
+- Button: `Button`
+- ButtonGroup: `ButtonGroup`
+- Chip: `Chip`, `ChipVariant`
+- CloseButton: `CloseButton`
+- Disclosure: `Disclosure`
+- Kbd: `Kbd`, `KbdKey`, `KbdVariant`
+- Link: `Link`, `LinkUnderline`
+- Pagination: `Pagination`
+- Tabs: `TabItem`, `Tabs`, `TabsVariant`
+- TagGroup: `TagGroup`, `TagItem`
+- ToggleButton: `ToggleButton`, `ToggleVariant`
+- Toolbar: `Toolbar`, `ToolbarSeparator`
+
+### `forms` (`rune_heroui::components::forms`) — 18 tiles
+
+- Checkbox: `Checkbox`
+- CheckboxGroup: `CheckboxGroup`, `CheckboxItem`
+- Field (`textfield`): `Field`
+- Fieldset: `Fieldset`, `FieldsetActions`, `FieldsetDescription`, `FieldsetFieldGroup`, `FieldsetLegend`
+- Form: `Form`
+- Input: `Input`
+- InputGroup: `InputGroup`
+- InputOtp: `InputOtp`
+- Label & Messages (`label-messages`): `Description`, `FieldError`, `Label`
+- ListBox: `ListBox`, `ListBoxItem`, `ListBoxSection`
+- Meter: `Meter`
+- NumberField: `NumberField`, `NumberFieldState`
+- ProgressBar: `ProgressBar`
+- RadioGroup: `RadioGroup`, `RadioItem`
+- SearchField: `SearchField`
+- Slider: `Slider`
+- Switch: `Switch`
+- TextArea: `TextArea`
+
+### `overlays` (`rune_heroui::components::overlays`) — 10 tiles + `HoverCard`, `CommandPalette`
+
+All floating surfaces take `&mut layer` and mount via `root(body, layer)`:
+
+- AlertDialog: `AlertDialog`
+- Autocomplete: `Autocomplete`, `AutocompleteOption`
+- ComboBox: `ComboBox`, `ComboBoxOption`
+- CommandPalette *(extra)*: `CommandGroup`, `CommandItem`, `CommandPalette`
+- Drawer: `Drawer`, `DrawerSide`
+- Dropdown: `Dropdown`, `DropdownItem`, `DropdownSection`
+- HoverCard *(extra)*: `HoverCard`
+- Modal: `Modal`, `ModalSize`
+- Popover: `Popover`
+- Select: `Select`, `SelectOption`
+- Toast: `Toast`, `ToastItem`, `ToastPlacement`, `ToastRegion`
+- Tooltip: `Tooltip`
+
+### `colors` (`rune_heroui::components::colors`) — 6 tiles
+
+- ColorArea: `ColorArea`
+- ColorField: `ColorField`
+- ColorPicker: `ColorPicker`
+- ColorSlider: `ColorSlider`
+- ColorSwatch: `ColorSwatch`, `ColorSwatchShape`
+- ColorSwatchPicker: `ColorSwatchLayout`, `ColorSwatchPicker`, `ColorSwatchPickerItemState`
+
+Shared helpers: `ColorChannel`, `ColorSpace`, `HsbCoordinates`, `PickerColor`, `format_channel_value`, `parse_color_input`.
+
+### `dates` (`rune_heroui::components::dates`) — 6 tiles
+
+- Calendar: `Calendar`
+- DateField: `DateField`
+- DatePicker: `DatePicker`
+- DateRangePicker: `DateRangePicker`, `DateRangePickerState`
+- RangeCalendar: `RangeCalendar`
+- TimeField: `TimeField`
+
+Re-exported civil date/time types come from `rune_headless::date_time` (`DateValue`, `TimeValue`, `DateTimeValue`, `DateRange`, `MonthGrid`, `Weekday`, `HourCycle`, etc.).
+
+## Headless Runtime, Gallery & CLI
+
+- **Programmatic tests:** Construct `let mut rt = Runtime::new(state, view, (w, h), Env::new(dark, 1.0));`, drive with `rt.frame(0.0)`, `rt.settle_all()`, `rt.find("key")`, `rt.pointer_down(x, y)`, `rt.pointer_up(x, y)`, read state via `rt.state`, and assert layout/a11y via `rt.elements()` and `rt.accessibility_json()`.
+- **Binaries & examples:** `rune-heroui-gallery` (`cargo run`), `hello`, `form`, `theme_switch`.
+- **Gallery scenes (109 total):** 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`, `surfaces-extras`, `forms`, `forms-inputs`, `navigation`, `navigation-extras`, `colors`, `dates`, `overlays`, `states`, `rune-kit-interop`, `modal-open`, `alert-dialog-open`, `drawer-open`, `popover-open`, `tooltip-open`, `hover-card-open`, `dropdown-open`, `select-open`, `combobox-open`, `toast-open`, `command-palette-open`), 66 `tile:<slug>` scenes, and 18 `state:<name>` scenes.
+- **CLI flags (after `--`):** `--list-scenes`, `--scene <name>`, `--theme light|dark`, `--snap out.png`, `--tree tree.json`.
+
+```sh
+cargo run -- --list-scenes
+cargo run -- --scene overview --theme dark --snap gallery-dark.png
+cargo run -- --scene tile:datepicker --theme light --snap datepicker-light.png
+cargo run -- --scene state:dropdown-open --theme dark --snap dropdown-open.png
+cargo run --example hello -- --scene on --tree tree.json
+```
+
+## Verification Commands
+
+```sh
+cargo fmt --all -- --check
+cargo check --no-default-features --features core
+cargo check --no-default-features --features theme
+cargo check --no-default-features --features theme,serde
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-targets --all-features
+cargo test --doc --all-features
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+```
