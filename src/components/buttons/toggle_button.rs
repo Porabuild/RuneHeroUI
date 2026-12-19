@@ -273,6 +273,8 @@ fn resolve_toggle_skin(
             pressed: solve(colors.accent.soft_hover()),
             ink: soft_fg_for_role(theme, Role::Accent),
             icon: soft_fg_for_role(theme, Role::Accent),
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity: theme.layout.disabled_opacity,
         }
     }

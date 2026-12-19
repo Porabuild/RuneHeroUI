@@ -118,6 +118,25 @@ def collect_mismatches() -> tuple[str, list[str]]:
     except ValueError as exc:
         errors.append(str(exc))
 
+    cargo_toml = CARGO_TOML.read_text(encoding="utf-8")
+    rune_revs = set(
+        re.findall(
+            r'git = "https://github\.com/anomalyco/rune",\s*rev = "([0-9a-f]{40})"',
+            cargo_toml,
+        )
+    )
+    if len(rune_revs) != 1:
+        errors.append(f"Cargo.toml: expected exactly 1 unique anomalyco/rune rev, found {sorted(rune_revs)}")
+    else:
+        pinned_rev = next(iter(rune_revs))
+        for doc_rel in ("README.md", "llms.txt", "AGENTS.md", "docs/agents/workflow.md"):
+            doc_text = (ROOT / doc_rel).read_text(encoding="utf-8")
+            doc_revs = set(re.findall(r"\b[0-9a-f]{40}\b", doc_text))
+            if pinned_rev not in doc_revs or len(doc_revs) != 1:
+                errors.append(
+                    f"{doc_rel}: expected pinned rev {pinned_rev}, found {sorted(doc_revs)}"
+                )
+
     return cargo_ver, errors
 
 
