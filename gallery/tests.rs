@@ -284,3 +284,208 @@ fn interactive_controls_and_overlays_work() {
     assert_eq!(rt.state.toasts.len(), 1);
     assert!(find_el(&rt, "gallery-toast-region").is_some());
 }
+
+fn collect_unlabeled_interactive(node: &rune::rune_json::Value, out: &mut Vec<(String, String)>) {
+    use rune::rune_json::Value;
+
+    const INTERACTIVE_ROLES: &[&str] = &[
+        "button",
+        "checkbox",
+        "switch",
+        "radio",
+        "slider",
+        "tab",
+        "text-input",
+        "search-input",
+        "combo-box",
+        "list-box-option",
+        "menu-item",
+        "link",
+        "spin-button",
+    ];
+
+    if let Some(role) = node.get("role").and_then(Value::as_str) {
+        if INTERACTIVE_ROLES.contains(&role) {
+            let name = node
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if name.is_empty() {
+                let key = node
+                    .get("key")
+                    .and_then(Value::as_str)
+                    .unwrap_or("<unkeyed>")
+                    .to_owned();
+                out.push((role.to_owned(), key));
+            }
+        }
+    }
+    if let Some(children) = node.get("children").and_then(Value::as_array) {
+        for child in children {
+            collect_unlabeled_interactive(child, out);
+        }
+    }
+}
+
+fn assert_finite_bounds(rt: &Runtime<GalleryState>, scene: &str, dark: bool) {
+    for el in rt.elements() {
+        for (idx, val) in el.rect.into_iter().enumerate() {
+            assert!(
+                val.is_finite(),
+                "scene `{scene}` (dark={dark}) element `{:?}` has non-finite rect[{idx}]={val}",
+                el.key
+            );
+        }
+        assert!(
+            el.rect[2] >= 0.0 && el.rect[3] >= 0.0,
+            "scene `{scene}` (dark={dark}) element `{:?}` has negative size {:?}",
+            el.key,
+            el.rect
+        );
+    }
+}
+
+#[test]
+fn a11y_and_bounds_sweep_across_all_84_scenes() {
+    let mut unlabeled: Vec<(String, bool, String, String)> = Vec::new();
+    let mut count = 0usize;
+
+    for dark in [false, true] {
+        for (id, setup) in SCENES {
+            if !id.starts_with("tile:") && !id.starts_with("state:") {
+                continue;
+            }
+            count += 1;
+            let mut rt = build_app().headless_runtime((624.0, 361.0), Env::new(dark, 1.0));
+            rt.update(|s, _| setup(s));
+            settle(&mut rt);
+
+            assert_finite_bounds(&rt, id, dark);
+
+            let tree = rt.accessibility_json();
+            let mut found = Vec::new();
+            collect_unlabeled_interactive(&tree, &mut found);
+            for (role, key) in found {
+                unlabeled.push(((*id).to_owned(), dark, role, key));
+            }
+        }
+    }
+
+    assert_eq!(count, 168, "expected 84 scenes x 2 themes = 168 mounts");
+    assert!(
+        unlabeled.is_empty(),
+        "unlabeled interactive accessibility nodes found ({}): {unlabeled:#?}",
+        unlabeled.len()
+    );
+}
+
+#[test]
+fn keyboard_and_escape_sweep_across_interactive_and_overlay_scenes() {
+    let interactive_tiles = [
+        "tile:tabs",
+        "tile:radiogroup",
+        "tile:checkboxgroup",
+        "tile:switch",
+        "tile:slider",
+        "tile:listbox",
+        "tile:accordion",
+        "tile:calendar",
+        "tile:rangecalendar",
+        "tile:datefield",
+        "tile:timefield",
+        "tile:toolbar",
+        "tile:colorswatchpicker",
+        "tile:colorarea",
+        "tile:colorslider",
+        "tile:table",
+        "tile:pagination",
+    ];
+    let nav_keys = [
+        Key::Tab,
+        Key::Right,
+        Key::Down,
+        Key::Left,
+        Key::Up,
+        Key::Text(" ".to_owned()),
+        Key::Enter,
+    ];
+
+    for scene_id in interactive_tiles {
+        let (_, setup) = SCENES
+            .iter()
+            .find(|(id, _)| *id == scene_id)
+            .unwrap_or_else(|| panic!("missing scene `{scene_id}`"));
+        let mut rt = build_app().headless_runtime((624.0, 361.0), Env::new(false, 1.0));
+        rt.update(|s, _| setup(s));
+        settle(&mut rt);
+        for key in &nav_keys {
+            press_key(&mut rt, key.clone(), Mods::default());
+            assert_finite_bounds(&rt, scene_id, false);
+        }
+    }
+
+    type OverlayCheck = (&'static str, fn(&GalleryState) -> bool);
+    let overlay_checks: &[OverlayCheck] = &[
+        ("modal-open", |s| s.modal_open),
+        ("alert-dialog-open", |s| s.alert_dialog_open),
+        ("drawer-open", |s| s.drawer_open),
+        ("popover-open", |s| s.popover_open),
+        ("dropdown-open", |s| s.dropdown_open),
+        ("select-open", |s| s.select_open),
+        ("combobox-open", |s| s.combobox_open),
+        ("command-palette-open", |s| s.command_palette_open),
+    ];
+
+    for (scene_id, is_open) in overlay_checks {
+        let (_, setup) = SCENES
+            .iter()
+            .find(|(id, _)| *id == *scene_id)
+            .unwrap_or_else(|| panic!("missing scene `{scene_id}`"));
+        let mut rt = build_app().headless_runtime((1200.0, 800.0), Env::new(false, 1.0));
+        rt.update(|s, _| setup(s));
+        settle(&mut rt);
+        assert!(is_open(&rt.state), "scene `{scene_id}` did not start open");
+        assert_finite_bounds(&rt, scene_id, false);
+
+        press_key(&mut rt, Key::Escape, Mods::default());
+        assert_finite_bounds(&rt, scene_id, false);
+        assert!(
+            !is_open(&rt.state),
+            "scene `{scene_id}` did not close on Escape"
+        );
+    }
+}
+
+#[test]
+fn reduced_motion_sweep_across_animated_scenes() {
+    let animated_scenes = [
+        "tile:spinner",
+        "tile:skeleton",
+        "tile:progressbar",
+        "tile:progresscircle",
+        "tile:tabs",
+        "tile:switch",
+        "tile:slider",
+        "tile:disclosure",
+        "tile:accordion",
+        "state:button-variants",
+    ];
+
+    for scene_id in animated_scenes {
+        let (_, setup) = SCENES
+            .iter()
+            .find(|(id, _)| *id == scene_id)
+            .unwrap_or_else(|| panic!("missing scene `{scene_id}`"));
+        let mut rt = build_app().headless_runtime((624.0, 361.0), Env::new(false, 1.0));
+        rt.set_system_reduced_motion(true);
+        rt.update(|s, _| setup(s));
+        settle(&mut rt);
+        assert!(
+            rt.reduced_motion(),
+            "reduced_motion should remain active on `{scene_id}`"
+        );
+        rt.frame(0.5);
+        assert_finite_bounds(&rt, scene_id, false);
+    }
+}

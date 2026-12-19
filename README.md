@@ -1,10 +1,26 @@
 # RuneHeroUI
 
 [![CI](https://github.com/Porabuild/RuneHeroUI/actions/workflows/ci.yml/badge.svg)](https://github.com/Porabuild/RuneHeroUI/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0485F7)](https://porabuild.github.io/RuneHeroUI/)
+[![Release](https://img.shields.io/github/v/release/Porabuild/RuneHeroUI)](https://github.com/Porabuild/RuneHeroUI/releases)
 
 Hybrid [HeroUI v3.2.7](https://www.heroui.com) design system built on [`anomalyco/rune`](https://github.com/anomalyco/rune) (`rune-kit` + `rune-headless`).
 
-RuneHeroUI ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.100"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `30eb8ce4f3965912c540d740fb3c599c7a5e50e8` with zero `[patch.crates-io]` entries.
+RuneHeroUI `0.17.0` (version-synced with [HeroGPUI](https://github.com/Porabuild/HeroGPUI) `0.17.0`) ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.100"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `30eb8ce4f3965912c540d740fb3c599c7a5e50e8` with zero `[patch.crates-io]` entries.
+
+- **API docs:** <https://porabuild.github.io/RuneHeroUI/> (auto-deployed from `main` via `.github/workflows/docs.yml`)
+- **CI:** parallel Linux (full gates, 66-component a11y/keyboard/reduced-motion sweep, 36-capture state parity), macOS, and Windows jobs (`.github/workflows/ci.yml`)
+- **Releases:** tag-driven `v*` workflow publishing Linux, macOS, and Windows gallery binaries with `SHA256SUMS.txt` (`.github/workflows/release.yml`)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery-dark.png">
+  <img alt="RuneHeroUI component gallery overview" src="docs/images/gallery-light.png" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/states-dark.png">
+  <img alt="RuneHeroUI open overlays and interactive states" src="docs/images/states-light.png" width="100%">
+</picture>
 
 ## Quickstart
 

@@ -215,6 +215,7 @@ pub fn render(
                     .control(
                         InputGroup::new(&site)
                             .key("tile-inputgroup")
+                            .label("Website")
                             .prefix_text("https://")
                             .build(k),
                     )
@@ -301,6 +302,7 @@ pub fn render(
                     .control(
                         NumberField::new(&num)
                             .key("tile-numberfield")
+                            .label("Width")
                             .stepper(true)
                             .build(k),
                     )

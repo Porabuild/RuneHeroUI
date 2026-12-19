@@ -299,8 +299,17 @@ impl InputOtp {
                 None => text("").font(font).a11y_hidden(),
             };
 
+            let slot_label = match (&self.label, ch) {
+                (Some(base), Some(c)) => {
+                    format!("{base}, slot {} of {}: {c}", idx + 1, self.length)
+                }
+                (Some(base), None) => format!("{base}, slot {} of {}", idx + 1, self.length),
+                (None, Some(c)) => format!("Slot {} of {}: {c}", idx + 1, self.length),
+                (None, None) => format!("Slot {} of {}", idx + 1, self.length),
+            };
             let mut box_el = el()
                 .key(scoped_key(&self.key, &format!("slot{idx}")))
+                .label(slot_label)
                 .size(slot_w, slot_h)
                 .center()
                 .child(content);

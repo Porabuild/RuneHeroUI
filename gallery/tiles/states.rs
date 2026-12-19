@@ -182,11 +182,17 @@ pub fn render(
             let cp = ColorPicker::new("st-colorpicker", accent)
                 .label("Accent")
                 .open(true)
-                .placement(Placement::Bottom)
+                .placement(Placement::Right)
                 .show_alpha(false)
                 .hex_field(&hex)
                 .build(k, layer);
-            top_anchor("st-colorpicker-wrap", 10.0, cp)
+            row()
+                .key("st-colorpicker-wrap")
+                .w_full()
+                .h_full()
+                .items_center()
+                .pl(36.0)
+                .child(cp)
         }
         "datepicker-open" => {
             let sep_5 = DateValue::new(2026, 9, 5).expect("valid date");
@@ -286,6 +292,7 @@ pub fn render(
                             "Rest",
                             Input::new(&edit)
                                 .key("st-input-rest")
+                                .label("Rest input")
                                 .width(Some(220.0))
                                 .state(State::Rest)
                                 .build(k),
@@ -296,6 +303,7 @@ pub fn render(
                             "Focus",
                             Input::new(&edit)
                                 .key("st-input-focus")
+                                .label("Focus input")
                                 .width(Some(220.0))
                                 .state(State::Focus)
                                 .build(k),
@@ -310,6 +318,7 @@ pub fn render(
                             "Invalid",
                             Input::new(&edit)
                                 .key("st-input-invalid")
+                                .label("Invalid input")
                                 .width(Some(220.0))
                                 .is_invalid(true)
                                 .build(k),
@@ -320,6 +329,7 @@ pub fn render(
                             "Disabled",
                             Input::new(&edit)
                                 .key("st-input-disabled")
+                                .label("Disabled input")
                                 .width(Some(220.0))
                                 .state(State::Disabled)
                                 .build(k),
@@ -446,17 +456,32 @@ pub fn render(
                 .child(v_tabs)
         }
         "alert-statuses" => {
-            let mut list = col().key("st-alert-statuses").w(480.0).gap(8.0);
-            for status in AlertStatus::ALL {
-                list = list.child(
-                    Alert::new(format!("{} status", status.label()))
-                        .key(format!("st-alert-{status:?}"))
-                        .status(status)
-                        .description(format!("AlertStatus::{status:?}"))
-                        .build(k),
-                );
-            }
-            list
+            let make_alert = |status: AlertStatus| {
+                Alert::new(format!("{} status", status.label()))
+                    .key(format!("st-alert-{status:?}"))
+                    .status(status)
+                    .description(format!("AlertStatus::{status:?}"))
+                    .build(k)
+                    .w(280.0)
+            };
+            col()
+                .key("st-alert-statuses")
+                .w(576.0)
+                .gap(10.0)
+                .items_center()
+                .child(
+                    row()
+                        .gap(10.0)
+                        .child(make_alert(AlertStatus::Default))
+                        .child(make_alert(AlertStatus::Accent)),
+                )
+                .child(
+                    row()
+                        .gap(10.0)
+                        .child(make_alert(AlertStatus::Success))
+                        .child(make_alert(AlertStatus::Warning)),
+                )
+                .child(make_alert(AlertStatus::Danger))
         }
         "badge-variants" => row()
             .key("st-badge-variants")
@@ -555,6 +580,7 @@ pub fn render(
                             Slider::new(format!("st-slider-{name}"), 60.0)
                                 .range(0.0..=100.0)
                                 .width(260.0)
+                                .label(format!("{name} slider"))
                                 .hide_label()
                                 .show_output(false)
                                 .color(Color::Accent)

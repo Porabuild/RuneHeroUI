@@ -102,9 +102,9 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
         .flex_wrap()
         .child(stat_card(
             "stat-components",
-            "Component Modules",
-            "47",
-            "Display, buttons, forms, overlays",
+            "HeroUI Components",
+            "66",
+            "Display, buttons, forms, overlays, colors, dates",
             IconName::LayoutGrid,
             Color::Accent,
             k,

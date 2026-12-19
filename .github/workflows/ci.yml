@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -17,18 +18,19 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  ci:
-    name: Check, lint, test, docs
+  linux:
+    name: Linux (gates, tests, docs, state parity)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - name: Checkout repository (SHA-256)
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git init --object-format=sha256 .
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --no-tags --depth=1 origin "${GITHUB_SHA}" || git fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git fetch --depth=1 origin "${GITHUB_REF}" || git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
 
       - name: Install Linux runtime libraries for Rune
@@ -38,7 +40,8 @@ jobs:
             mesa-vulkan-drivers \
             libvulkan1 \
             libxkbcommon-dev \
-            libwayland-dev
+            libwayland-dev \
+            python3-pil
 
       - name: Install Rust 1.100.0
         uses: dtolnay/rust-toolchain@1.100.0
@@ -48,6 +51,7 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
         with:
+          shared-key: linux-ci
           cache-on-failure: true
 
       - name: Formatting
@@ -79,6 +83,11 @@ jobs:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --no-deps --all-features
 
+      - name: Interactive-state parity smoke (36 captures)
+        run: |
+          cargo build --bin rune-heroui-gallery --all-features
+          python3 scripts/pixel_parity.py --mode states --bin target/debug/rune-heroui-gallery --out-dir /tmp/ci-states --jobs 4
+
       - name: Validate sync_lucide.py and icons.rs
         run: |
           python3 -m py_compile scripts/sync_lucide.py
@@ -87,3 +96,63 @@ jobs:
           else
             echo "::notice::Skipping scripts/sync_lucide.py --check (sibling HeroGPUI checkout not present on runner)."
           fi
+
+  macos:
+    name: macOS (check + lib tests)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_REF}" || git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@1.100.0
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: macos-ci
+          cache-on-failure: true
+
+      - name: Check (all targets, all features)
+        run: cargo check --all-targets --all-features
+
+      - name: Test (lib, all features)
+        run: cargo test --lib --all-features
+
+  windows:
+    name: Windows (check + lib tests)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_REF}" || git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@1.100.0
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-ci
+          cache-on-failure: true
+
+      - name: Check (all targets, all features)
+        run: cargo check --all-targets --all-features
+
+      - name: Test (lib, all features)
+        run: cargo test --lib --all-features
