@@ -276,7 +276,7 @@ impl RadioGroup {
             return group_el;
         }
 
-        let mut wrapper = rune::col().gap(16.0).items_start();
+        let mut wrapper = rune::col().gap(12.0).items_start();
         if header_label.is_some() || header_desc.is_some() {
             let mut header = rune::col().gap(2.0).items_start().a11y_hidden();
             if let Some(label) = header_label {

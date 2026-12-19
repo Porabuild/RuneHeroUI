@@ -1127,6 +1127,15 @@ fn round2_form_geometry_and_disabled_parity() {
             .any(|e| e.path.ends_with("hidden-otp/field/label")),
         "InputOtp::hide_label must suppress visible label element"
     );
+    let otp_slot = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("hidden-otp/slot0"))
+        .expect("otp slot 0");
+    assert!(
+        (otp_slot.rect[2] - 38.0).abs() < 0.5 && (otp_slot.rect[3] - 40.0).abs() < 0.5,
+        "InputOtp Md slot must be 38x40, got {:?}",
+        otp_slot.rect
+    );
 
     let ta6 = els
         .iter()
@@ -1154,4 +1163,34 @@ fn round2_form_geometry_and_disabled_parity() {
     rt.pointer_up(inc[0] + inc[2] * 0.5, inc[1] + inc[3] * 0.5);
     rt.frame(1.0 / 60.0);
     assert!((rt.state.qty.value().expect("qty") - 4.0).abs() < 1e-6);
+}
+
+#[test]
+fn checkbox_description_uses_muted_ink() {
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let k = kit(false);
+        col().padding(8.0).child(
+            Checkbox::new(false)
+                .key("cb-desc")
+                .label("Email")
+                .description("Product news and offers")
+                .build(k),
+        )
+    }
+
+    let mut rt = Runtime::new((), view, (320.0, 100.0), Env::new(false, 1.0));
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let els = rt.elements();
+    let cb_root = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("cb-desc"))
+        .expect("checkbox root");
+    let desc = els
+        .iter()
+        .find(|e| e.path.starts_with(&cb_root.path) && e.key.as_deref() == Some("description"))
+        .expect("checkbox description");
+    assert_eq!(desc.text_color, Some(Theme::light().colors.muted));
 }

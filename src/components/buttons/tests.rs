@@ -450,6 +450,12 @@ fn accordion_and_disclosure_expand_and_collapse() {
     ));
 
     let els = rt.elements();
+    let faq_trigger = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("faq/item-one/trigger"))
+        .expect("faq trigger 1 element");
+    assert!((faq_trigger.inset[1] - 16.0).abs() < 0.5);
+    assert!((faq_trigger.inset[3] - 16.0).abs() < 0.5);
     let disc_trigger = els
         .iter()
         .find(|e| e.key.as_deref() == Some("details/trigger"))

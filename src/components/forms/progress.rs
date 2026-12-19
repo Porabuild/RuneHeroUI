@@ -232,7 +232,7 @@ impl ProgressBar {
                 line_height: 16.0,
                 ..control_font(k, self.size)
             };
-            let mut root = col().role("progressbar").w_full().gap(2.0);
+            let mut root = col().role("progressbar").w_full().gap(4.0);
             if let Some(label) = &self.label {
                 root = root.label(label.clone());
                 let mut header = row()
@@ -289,7 +289,7 @@ impl ProgressBar {
                 .child(segment);
             root.child(track_el)
         } else {
-            let mut root = col().role("progressbar").w_full().gap(2.0);
+            let mut root = col().role("progressbar").w_full().gap(4.0);
             if let Some(label) = &self.label {
                 root = root.label(label.clone());
             }
@@ -500,7 +500,7 @@ impl Meter {
         let mut root = col()
             .role("meter")
             .w_full()
-            .gap(2.0)
+            .gap(4.0)
             .range_value(f64::from(clamped), f64::from(lo), f64::from(hi))
             .a11y_value(readout.clone());
         if let Some(key) = self.key {

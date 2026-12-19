@@ -150,11 +150,11 @@ pub fn render(
             let tokens = hero_tokens(k);
             let muted = tokens.theme.colors.muted;
             col()
-                .gap(8.0)
+                .gap(12.0)
                 .items_start()
                 .child(
                     col()
-                        .gap(4.0)
+                        .gap(10.0)
                         .items_start()
                         .child(Label::new("Verify account").build(k))
                         .child(
@@ -165,7 +165,6 @@ pub fn render(
                 )
                 .child(
                     row()
-                        .gap(6.0)
                         .center_y()
                         .child(
                             InputOtp::new("tile-otp-a", 3, "")
@@ -173,7 +172,12 @@ pub fn render(
                                 .hide_label(true)
                                 .build(k),
                         )
-                        .child(text("-").font(k.ty.ui).color(muted))
+                        .child(
+                            row()
+                                .w(22.0)
+                                .center()
+                                .child(text("-").font(k.ty.ui).color(muted)),
+                        )
                         .child(
                             InputOtp::new("tile-otp-b", 3, "")
                                 .label("Verify account digits 4 to 6")
@@ -185,7 +189,6 @@ pub fn render(
                     row()
                         .gap(5.0)
                         .px(4.0)
-                        .pt(4.0)
                         .center_y()
                         .child(text("Didn't receive a code?").font(k.ty.small).color(muted))
                         .child(Link::new("Resend").size(Size::Sm).build(k)),
@@ -263,7 +266,7 @@ pub fn render(
                 .build(k),
         ),
         "switch" => col()
-            .gap(10.0)
+            .gap(16.0)
             .items_start()
             .child(
                 Switch::new(true)

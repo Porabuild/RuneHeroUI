@@ -325,7 +325,7 @@ impl Accordion {
                 .controls(content_key.clone())
                 .min_h(44.0)
                 .px(16.0)
-                .py(12.0)
+                .py(16.0)
                 .gap(12.0)
                 .center_y()
                 .justify_between()
@@ -392,7 +392,7 @@ impl Accordion {
                 }
             };
 
-            let mut body_inner = col().px(16.0).pb(14.0).gap(8.0);
+            let mut body_inner = col().px(16.0).pb(16.0).gap(8.0);
             for child in item.content {
                 body_inner = body_inner.child(child);
             }

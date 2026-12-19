@@ -334,18 +334,31 @@ def make_diff_panel(
     return canvas
 
 
+def choose_rows_per_sheet(slug_count: int, requested: int | None = None) -> int:
+    if requested is not None:
+        return max(1, requested)
+    if slug_count <= 0:
+        return ROWS_PER_SHEET
+    for candidate in (12, 11, 10):
+        if slug_count % candidate == 0:
+            return candidate
+    return ROWS_PER_SHEET
+
+
 def build_contact_sheets(
     diff_paths: dict[tuple[str, str], Path],
     slugs: list[str],
     sheets_dir: Path,
+    rows_per_sheet: int | None = None,
 ) -> list[str]:
     sheets_dir.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
     sorted_slugs = sorted(slugs)
+    per_sheet = choose_rows_per_sheet(len(sorted_slugs), rows_per_sheet)
     for theme in THEMES:
-        for idx in range(0, len(sorted_slugs), ROWS_PER_SHEET):
-            chunk = sorted_slugs[idx : idx + ROWS_PER_SHEET]
-            sheet_num = idx // ROWS_PER_SHEET + 1
+        for idx in range(0, len(sorted_slugs), per_sheet):
+            chunk = sorted_slugs[idx : idx + per_sheet]
+            sheet_num = idx // per_sheet + 1
             sheet_h = len(chunk) * ROW_SCALE_H
             sheet = Image.new("RGB", (ROW_SCALE_W, sheet_h), (12, 12, 15))
             for row_i, slug in enumerate(chunk):
@@ -361,13 +374,19 @@ def build_contact_sheets(
     return written
 
 
-def render_one(bin_path: Path, slug: str, theme: str, out_path: Path) -> tuple[str, str, int, list[str]]:
+def render_one(
+    bin_path: Path,
+    slug: str,
+    theme: str,
+    out_path: Path,
+    scene_prefix: str = "tile",
+) -> tuple[str, str, int, list[str]]:
     if out_path.exists():
         out_path.unlink()
     cmd = [
         str(bin_path),
         "--scene",
-        f"tile:{slug}",
+        f"{scene_prefix}:{slug}",
         "--theme",
         theme,
         "--size",
@@ -383,10 +402,69 @@ def render_one(bin_path: Path, slug: str, theme: str, out_path: Path) -> tuple[s
     return (slug, theme, proc.returncode, warns)
 
 
+def check_regressions(
+    results: list[dict[str, Any]],
+    check_min_iou: float | None,
+    baseline_floors: Path | None,
+    max_drop: float,
+) -> tuple[bool, dict[str, Any]]:
+    passed = True
+    report: dict[str, Any] = {}
+
+    if check_min_iou is not None:
+        median_iou = statistics.median(r["fg_iou"] for r in results) if results else 0.0
+        ok = bool(results) and median_iou + 1e-9 >= check_min_iou
+        if not ok:
+            passed = False
+        report["min_median_iou"] = {
+            "threshold": check_min_iou,
+            "actual": round(median_iou, 4),
+            "passed": ok,
+        }
+
+    if baseline_floors is not None:
+        raw = json.loads(baseline_floors.read_text(encoding="utf-8"))
+        base_map = {(t["slug"], t["theme"]): float(t["fg_iou"]) for t in raw.get("tiles", [])}
+        shared = 0
+        drops: list[dict[str, Any]] = []
+        for r in results:
+            key = (r["slug"], r["theme"])
+            if key not in base_map:
+                continue
+            shared += 1
+            base_iou = base_map[key]
+            cur_iou = float(r["fg_iou"])
+            delta = cur_iou - base_iou
+            if delta < -max_drop - 1e-9:
+                drops.append(
+                    {
+                        "slug": r["slug"],
+                        "theme": r["theme"],
+                        "baseline_fg_iou": round(base_iou, 4),
+                        "current_fg_iou": round(cur_iou, 4),
+                        "delta": round(delta, 4),
+                    }
+                )
+        drops.sort(key=lambda d: (d["delta"], d["slug"], d["theme"]))
+        ok = len(drops) == 0
+        if not ok:
+            passed = False
+        report["baseline_floors"] = {
+            "path": str(baseline_floors),
+            "max_drop": max_drop,
+            "shared_tiles": shared,
+            "passed": ok,
+            "regressions": drops,
+        }
+
+    return (passed, report)
+
+
 def format_summary_md(
     results: list[dict[str, Any]],
     failures: list[dict[str, Any]],
     sheets: list[str],
+    regression_checks: dict[str, Any] | None = None,
 ) -> str:
     sorted_rows = sorted(results, key=lambda r: (r["fg_iou"], -r["fg_mae"], r["slug"], r["theme"]))
     ious = [r["fg_iou"] for r in results]
@@ -395,7 +473,7 @@ def format_summary_md(
     within8 = [r["pct_within_8"] for r in results]
 
     lines = [
-        "# RuneHeroUI vs HeroGPUI v3 — 96-Tile Pixel Parity Summary",
+        f"# RuneHeroUI vs HeroGPUI v3 — {len(results)}-Tile Pixel Parity Summary",
         "",
         f"- **Tiles scored**: {len(results)} ({len(failures)} render failures)",
         f"- **Contact sheets**: {', '.join(sheets) if sheets else 'none'}",
@@ -409,6 +487,26 @@ def format_summary_md(
                 f"- **Pixels within ±8**: median `{statistics.median(within8):.2f}%` | mean `{statistics.mean(within8):.2f}%`",
             ]
         )
+
+    if regression_checks:
+        lines.extend(["", "## Regression Checks", ""])
+        min_check = regression_checks.get("min_median_iou")
+        if min_check is not None:
+            status = "PASS" if min_check["passed"] else "FAIL"
+            lines.append(
+                f"- **Median FG IoU floor**: {status} (`{min_check['actual']:.4f}` vs threshold `{min_check['threshold']:.4f}`)"
+            )
+        base_check = regression_checks.get("baseline_floors")
+        if base_check is not None:
+            status = "PASS" if base_check["passed"] else "FAIL"
+            lines.append(
+                f"- **Baseline floors (`{Path(base_check['path']).name}`, max drop `{base_check['max_drop']:.4f}`)**: "
+                f"{status} ({base_check['shared_tiles']} shared tiles, {len(base_check['regressions'])} regressions)"
+            )
+            for d in base_check["regressions"]:
+                lines.append(
+                    f"  - `{d['slug']} ({d['theme']})`: `{d['baseline_fg_iou']:.4f}` → `{d['current_fg_iou']:.4f}` (`{d['delta']:+.4f}`)"
+                )
 
     warn_rows = [r for r in results if r.get("warnings")]
     if warn_rows:
@@ -459,6 +557,30 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ref-dir", type=Path, default=DEFAULT_REF_DIR, help="HeroGPUI .shots reference directory")
     parser.add_argument("--only", type=str, default=None, help="Comma-separated subset of slugs to run")
     parser.add_argument("--jobs", type=int, default=6, help="Parallel render workers (default: 6)")
+    parser.add_argument(
+        "--rows-per-sheet",
+        type=int,
+        default=None,
+        help="Rows per contact sheet (default: auto-balanced from 12/11/10, e.g. 12 for 48 slugs, 11 for 66 slugs)",
+    )
+    parser.add_argument(
+        "--check-min-iou",
+        type=float,
+        default=None,
+        help="Exit 1 if median fg_iou across scored tiles falls below this threshold",
+    )
+    parser.add_argument(
+        "--baseline-floors",
+        type=Path,
+        default=None,
+        help="Path to a baseline scorecard.json; exit 1 if any shared tile drops more than --max-drop",
+    )
+    parser.add_argument(
+        "--max-drop",
+        type=float,
+        default=0.03,
+        help="Maximum allowed fg_iou drop vs --baseline-floors (default: 0.03)",
+    )
     return parser.parse_args()
 
 
@@ -471,6 +593,13 @@ def main() -> int:
     if not bin_path.exists():
         print(f"error: gallery binary not found: {bin_path}", file=sys.stderr)
         return 2
+
+    baseline_floors: Path | None = None
+    if args.baseline_floors is not None:
+        baseline_floors = args.baseline_floors.resolve()
+        if not baseline_floors.exists():
+            print(f"error: baseline scorecard not found: {baseline_floors}", file=sys.stderr)
+            return 2
 
     if args.only:
         slugs = [s.strip() for s in args.only.split(",") if s.strip()]
@@ -538,9 +667,15 @@ def main() -> int:
             diff_paths[(slug, theme)] = panel_path
             results.append(metrics)
 
-    sheets = build_contact_sheets(diff_paths, slugs, sheets_dir)
+    sheets = build_contact_sheets(diff_paths, slugs, sheets_dir, rows_per_sheet=args.rows_per_sheet)
+    checks_ok, regression_checks = check_regressions(
+        results,
+        check_min_iou=args.check_min_iou,
+        baseline_floors=baseline_floors,
+        max_drop=args.max_drop,
+    )
 
-    scorecard = {
+    scorecard: dict[str, Any] = {
         "ref_dir": str(ref_dir),
         "bin": str(bin_path),
         "tile_size": [TILE_W, TILE_H],
@@ -549,8 +684,10 @@ def main() -> int:
         "sheets": sheets,
         "tiles": sorted(results, key=lambda r: (r["fg_iou"], -r["fg_mae"], r["slug"], r["theme"])),
     }
+    if regression_checks:
+        scorecard["regression_checks"] = regression_checks
     (out_dir / "scorecard.json").write_text(json.dumps(scorecard, indent=2) + "\n", encoding="utf-8")
-    summary_md = format_summary_md(results, failures, sheets)
+    summary_md = format_summary_md(results, failures, sheets, regression_checks=regression_checks or None)
     (out_dir / "summary.md").write_text(summary_md, encoding="utf-8")
 
     total_warns = sum(len(r.get("warnings", [])) for r in results)
@@ -562,9 +699,37 @@ def main() -> int:
             f"FG IoU median={statistics.median(ious):.4f} mean={statistics.mean(ious):.4f} min={min(ious):.4f} | "
             f"FG MAE median={statistics.median(maes):.2f} mean={statistics.mean(maes):.2f}"
         )
+
+    if regression_checks:
+        min_check = regression_checks.get("min_median_iou")
+        if min_check is not None:
+            tag = "PASS" if min_check["passed"] else "FAIL"
+            stream = sys.stdout if min_check["passed"] else sys.stderr
+            print(
+                f"Regression guard [min-median-iou]: {tag} "
+                f"(actual={min_check['actual']:.4f}, threshold={min_check['threshold']:.4f})",
+                file=stream,
+            )
+        base_check = regression_checks.get("baseline_floors")
+        if base_check is not None:
+            tag = "PASS" if base_check["passed"] else "FAIL"
+            stream = sys.stdout if base_check["passed"] else sys.stderr
+            print(
+                f"Regression guard [baseline-floors]: {tag} "
+                f"({base_check['shared_tiles']} shared tile(s), max_drop={base_check['max_drop']:.4f}, "
+                f"{len(base_check['regressions'])} regression(s))",
+                file=stream,
+            )
+            for d in base_check["regressions"]:
+                print(
+                    f"  - {d['slug']} ({d['theme']}): {d['baseline_fg_iou']:.4f} -> {d['current_fg_iou']:.4f} "
+                    f"(delta={d['delta']:+.4f})",
+                    file=sys.stderr,
+                )
+
     print(f"Scorecard: {out_dir / 'scorecard.json'}")
     print(f"Summary:   {out_dir / 'summary.md'}")
-    return 1 if failures else 0
+    return 1 if (failures or not checks_ok) else 0
 
 
 if __name__ == "__main__":

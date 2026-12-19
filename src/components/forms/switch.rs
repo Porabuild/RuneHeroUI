@@ -228,7 +228,7 @@ impl Switch {
         let has_text = visible_label.is_some() || visible_desc.is_some();
 
         let mut root = if has_text {
-            let r = row().gap(10.0);
+            let r = row().gap(12.0);
             if visible_desc.is_some() {
                 r.items_start()
             } else {

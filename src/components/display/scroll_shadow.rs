@@ -256,7 +256,7 @@ impl ScrollShadow {
         let fade_active =
             self.enabled && self.visibility != ScrollShadowVisibility::None && depth > 0.0;
         if fade_active && self.visibility == ScrollShadowVisibility::Auto {
-            let mut fade = ScrollFade::strength(depth);
+            let mut fade = ScrollFade::strength(depth).linear();
             if self.offset > 0.0 {
                 fade = fade.full_at(self.offset);
             }

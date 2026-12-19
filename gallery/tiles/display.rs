@@ -73,19 +73,19 @@ pub fn render(
             let rows = (1..=14).map(|i| {
                 row().w_full().h(40.0).justify_center().items_start().child(
                     text(format!("Row {i} of fourteen"))
-                        .font(TextStyle::new(14.0, 400.0).lh(20.0))
+                        .font(TextStyle::new(14.0, 400.0).lh(14.0))
                         .color(theme.colors.foreground),
                 )
             });
             ScrollShadow::new()
                 .key("tile-scrollshadow")
                 .w(140.0)
-                .h(168.0)
+                .h(180.0)
                 .gap(0.0)
                 .padding(0.0)
-                .size(24.0)
+                .size(40.0)
                 .visibility(ScrollShadowVisibility::Auto)
-                .children(rows)
+                .child(col().w_full().pt(10.0).children(rows))
                 .build(k)
         }
         "separator" => col()

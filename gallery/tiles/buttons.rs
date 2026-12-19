@@ -25,7 +25,7 @@ pub fn render(
     let el = match slug {
         "accordion" => Accordion::new("tile-accordion")
             .variant(AccordionVariant::Default)
-            .width(316.0)
+            .width(310.0)
             .expanded("1")
             .item(
                 AccordionItem::new("1", "What is HeroGPUI?").content(
@@ -241,7 +241,7 @@ pub fn render(
         "taggroup" => col()
             .key("tile-taggroup-wrap")
             .items_start()
-            .gap(4.0)
+            .gap(1.0)
             .child(
                 Text::new("Skills")
                     .size(TextSize::Sm)

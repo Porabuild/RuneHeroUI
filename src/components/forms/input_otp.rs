@@ -16,11 +16,11 @@ use crate::components::forms::{apply_field_surface, field_text_style};
 type StrTxCb = Rc<dyn Fn(StateAccess<'_>, &str, &mut Tx)>;
 
 fn slot_dimensions(size: Size) -> (f32, f32, f32) {
-    // (width, height, gap)
+    // (width, height, gap) — Md matches HeroGPUI `input_otp.rs:882`.
     match size {
-        Size::Sm => (32.0, 32.0, 6.0),
-        Size::Md => (38.0, 38.0, 8.0),
-        Size::Lg => (44.0, 44.0, 10.0),
+        Size::Sm => (32.0, 34.0, 6.0),
+        Size::Md => (38.0, 40.0, 8.0),
+        Size::Lg => (44.0, 46.0, 10.0),
     }
 }
 

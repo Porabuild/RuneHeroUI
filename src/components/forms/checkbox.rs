@@ -241,14 +241,46 @@ impl Checkbox {
         for op in self.ops {
             cb = op(cb, self.is_selected);
         }
-        if let Some(label) = self.label {
-            cb = cb.label(label);
+        let has_desc = self.description.as_deref().is_some_and(|d| !d.is_empty());
+        let visible_label = self
+            .label
+            .as_deref()
+            .filter(|l| !self.hide_label && !l.is_empty());
+        if let Some(label) = &self.label {
+            cb = cb.label(label.clone());
         }
         if self.hide_label {
             cb = cb.hide_label();
         }
-        if let Some(desc) = self.description {
-            cb = cb.description(desc);
+        if let Some(desc) = &self.description {
+            cb = cb.description(desc.clone());
+        }
+        // `rune_kit::Checkbox` paints descriptions with `std_text`; supply custom
+        // visual content when a description is present so it renders in `muted`.
+        if has_desc && let Some(desc) = self.description.as_deref() {
+            let mut copy = col().gap(4.0).shrink().min_w(0.0);
+            if let Some(lbl) = visible_label {
+                let mut l_el = text(lbl)
+                    .key("label")
+                    .font(rune::TextStyle {
+                        weight: 500.0,
+                        line_height: label_lh,
+                        ..control_font(k, self.size)
+                    })
+                    .color(theme.colors.foreground);
+                if self.wrap {
+                    l_el = l_el.wrap();
+                }
+                copy = copy.child(l_el);
+            }
+            copy = copy.child(
+                text(desc)
+                    .key("description")
+                    .font(k.ty.small)
+                    .color(theme.colors.muted)
+                    .wrap(),
+            );
+            cb = cb.content(copy);
         }
         if let Some(icon) = self.icon {
             cb = cb.icon(icon);
