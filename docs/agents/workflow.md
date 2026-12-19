@@ -20,7 +20,7 @@ Read this guide before every implementation task.
 ## Project invariants
 
 1. Every Rune crate dependency in `Cargo.toml` shares the exact pinned git URL
-   and `rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8"`, with zero
+   and `rev = "2d290c880c392249b4452c8865fdda2c8ea63514"`, with zero
    `[patch.crates-io]` entries.
 2. Crate-wide `#![deny(unsafe_code)]` (via `[lints.rust]`), strict Clippy lints
    (`-D warnings`), and `#![warn(missing_docs)]` (`RUSTDOCFLAGS="-D warnings"`).

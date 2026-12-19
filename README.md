@@ -7,13 +7,13 @@
 
 Hybrid [HeroUI v3.2.7](https://www.heroui.com) design system built on [`anomalyco/rune`](https://github.com/anomalyco/rune) (`rune-kit` + `rune-headless`).
 
-RuneHeroUI `0.17.1` ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.100"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `30eb8ce4f3965912c540d740fb3c599c7a5e50e8` with zero `[patch.crates-io]` entries.
+RuneHeroUI `0.17.1` ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.100"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `2d290c880c392249b4452c8865fdda2c8ea63514` with zero `[patch.crates-io]` entries.
 
 - **Website & docs:** <https://porabuild.com/runeheroui> · [Documentation](https://porabuild.com/runeheroui/docs/getting-started) · [Components](https://porabuild.com/runeheroui/docs/components)
 - **AI agent files:** [`llms.txt`](llms.txt) ([raw endpoint](https://porabuild.com/runeheroui/llms.txt)) · [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) · [`docs/agents/`](docs/agents/workflow.md)
 - **API docs (rustdoc):** <https://porabuild.github.io/RuneHeroUI/> (auto-deployed from `main` via `.github/workflows/docs.yml`)
 - **CI:** parallel Linux (full gates, 66-component a11y/keyboard/reduced-motion sweep, 36-capture state parity), macOS, and Windows jobs (`.github/workflows/ci.yml`)
-- **Releases:** tag-driven `v*` or manual `workflow_dispatch` workflow publishing Linux, macOS, and Windows gallery binaries with `SHA256SUMS.txt` (`.github/workflows/release.yml`, prepared via `.github/workflows/prepare-release.yml`)
+- **Releases:** tag-driven `v*` or manual `workflow_dispatch` workflow publishing Linux (x64, ARM64), macOS, and Windows gallery binaries with `SHA256SUMS.txt` and build provenance attestations (`.github/workflows/release.yml`, prepared via `.github/workflows/prepare-release.yml`)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery-dark.png">
@@ -31,7 +31,7 @@ Add `rune-heroui` and `rune` (matching the pinned revision) to your `Cargo.toml`
 
 ```toml
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514" }
 rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI" }
 # Or pin a release tag:
 # rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.17.1" }

@@ -94,6 +94,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: mix_oklab(c.accent.color, black(), 0.14),
             ink: c.accent.foreground,
             icon: c.accent.foreground,
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
         // Matches HeroUI v3.2.7 / HeroGPUI `button.rs:558-560`: `--button-secondary-fg`
@@ -108,6 +110,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: mix_oklab(c.default.color, c.default.foreground, 0.10),
             ink: c.accent.soft_foreground(c.foreground),
             icon: c.accent.soft_foreground(c.foreground),
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
         Variant::Tertiary => ButtonSkin {
@@ -119,6 +123,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: mix_oklab(c.default.color, c.default.foreground, 0.10),
             ink: c.foreground,
             icon: c.foreground,
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
         Variant::Outline => ButtonSkin {
@@ -130,6 +136,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: c.default.color,
             ink: c.default.foreground,
             icon: c.default.foreground,
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
         Variant::Ghost => ButtonSkin {
@@ -141,6 +149,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: mix_oklab(c.default.color, c.default.foreground, 0.10),
             ink: c.default.foreground,
             icon: c.default.foreground,
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
         Variant::Danger => ButtonSkin {
@@ -152,6 +162,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: mix_oklab(c.danger.color, black(), 0.14),
             ink: c.danger.foreground,
             icon: c.danger.foreground,
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
         Variant::DangerSoft => ButtonSkin {
@@ -163,6 +175,8 @@ pub fn button_skin(theme: &Theme, variant: Variant) -> ButtonSkin {
             pressed: solve(soft_mix(c.danger.color, 0.28)),
             ink: c.danger.soft_foreground(c.foreground),
             icon: c.danger.soft_foreground(c.foreground),
+            icon_hover: None,
+            icon_pressed: None,
             disabled_opacity,
         },
     }

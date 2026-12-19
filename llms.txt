@@ -6,7 +6,7 @@
 ## Overview
 
 - **Crate:** `rune-heroui` (`0.17.1`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
-- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8"` with zero `[patch.crates-io]` entries
+- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "2d290c880c392249b4452c8865fdda2c8ea63514"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
 - **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
 - **Raw llms.txt:** `https://porabuild.com/runeheroui/llms.txt`
@@ -19,7 +19,7 @@
 
 ```toml
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514" }
 rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.17.1" }
 ```
 
