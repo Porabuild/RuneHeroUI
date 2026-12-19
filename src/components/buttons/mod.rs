@@ -19,6 +19,7 @@ mod pagination;
 mod tabs;
 mod tag_group;
 mod toggle_button;
+mod toolbar;
 
 #[cfg(test)]
 mod tests;
@@ -37,6 +38,7 @@ pub use pagination::Pagination;
 pub use tabs::{TabItem, Tabs, TabsVariant};
 pub use tag_group::{TagGroup, TagItem};
 pub use toggle_button::{ToggleButton, ToggleVariant};
+pub use toolbar::{Toolbar, ToolbarSeparator};
 
 use crate::core::Orientation;
 use rune::El;

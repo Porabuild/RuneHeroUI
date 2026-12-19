@@ -6,9 +6,10 @@ use rune_heroui::theme::SkeletonAnimation;
 use rune_heroui::{
     Alert, AlertStatus, Avatar, AvatarGroup, AvatarGroupCount, AvatarGroupOverlap, AvatarSize,
     AvatarVariant, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, CardVariant,
-    Code, Color, Heading, HeadingLevel, HeroIcon, IconName, Orientation, Prominence, ScrollShadow,
-    ScrollShadowVisibility, Separator, SeparatorVariant, Size, Skeleton, Spinner, SpinnerSize,
-    Surface, Text, TextColor, TextSize, TextWeight, Variant,
+    Chip, ChipVariant, Code, Color, Heading, HeadingLevel, HeroIcon, IconName, Orientation,
+    ProgressCircle, Prominence, ScrollShadow, ScrollShadowVisibility, SelectionMode, Separator,
+    SeparatorVariant, Size, Skeleton, Spinner, SpinnerSize, Surface, Table, TableAlign,
+    TableColumn, TableRow, TableSortDirection, Text, TextColor, TextSize, TextWeight, Variant,
 };
 
 use crate::state::GalleryState;
@@ -185,6 +186,119 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         k,
     );
 
+    let progress_circle_row = wrap_row("surfaces-progress-circle-row", 16.0)
+        .child(
+            ProgressCircle::new()
+                .key("pc-sm")
+                .size(Size::Sm)
+                .value(s.progress_circle_val)
+                .color(Color::Accent)
+                .build(k),
+        )
+        .child(
+            ProgressCircle::new()
+                .key("pc-md")
+                .size(Size::Md)
+                .value(s.progress_circle_val)
+                .color(Color::Success)
+                .build(k),
+        )
+        .child(
+            ProgressCircle::new()
+                .key("pc-lg")
+                .size(Size::Lg)
+                .value(s.progress_circle_val)
+                .color(Color::Warning)
+                .build(k),
+        )
+        .child(
+            ProgressCircle::new()
+                .key("pc-indet")
+                .size(Size::Md)
+                .color(Color::Accent)
+                .is_indeterminate(true)
+                .build(k),
+        );
+
+    let status_chip = |label: &'static str, color: Color| {
+        Chip::new(label)
+            .color(color)
+            .variant(ChipVariant::Soft)
+            .size(Size::Sm)
+            .build(k)
+    };
+    let mut table_builder = Table::new()
+        .key("surfaces-heroui-table")
+        .label("Team members")
+        .w_full()
+        .selection_mode(SelectionMode::Single)
+        .column(TableColumn::new("Name").width(180.0).sortable(true))
+        .column(
+            TableColumn::new("Role")
+                .width(140.0)
+                .align(TableAlign::Center)
+                .header_align(TableAlign::Start),
+        )
+        .column(
+            TableColumn::new("Status")
+                .width(120.0)
+                .align(TableAlign::Center)
+                .header_align(TableAlign::Start),
+        )
+        .row(
+            TableRow::new("tony")
+                .text_value("Tony Reichert")
+                .text_cell("Tony Reichert")
+                .text_cell("CEO")
+                .el_cell(status_chip("Active", Color::Success)),
+        )
+        .row(
+            TableRow::new("zoey")
+                .text_value("Zoey Lang")
+                .text_cell("Zoey Lang")
+                .text_cell("Tech Lead")
+                .el_cell(status_chip("Paused", Color::Warning)),
+        )
+        .row(
+            TableRow::new("jane")
+                .text_value("Jane Fisher")
+                .text_cell("Jane Fisher")
+                .text_cell("Designer")
+                .el_cell(status_chip("Vacation", Color::Danger)),
+        )
+        .on_sort(|st: &mut GalleryState, col_name: &str| {
+            let next_dir = match st.table_sort.as_ref() {
+                Some(cur)
+                    if cur.column == col_name && cur.direction == TableSortDirection::Ascending =>
+                {
+                    TableSortDirection::Descending
+                }
+                _ => TableSortDirection::Ascending,
+            };
+            st.table_sort = Some(rune_heroui::TableSort::new(col_name, next_dir));
+        })
+        .on_selection_change(|st: &mut GalleryState, row_key: &str| {
+            st.table_selected = Some(row_key.to_owned());
+        });
+    if let Some(sort) = &s.table_sort {
+        table_builder = table_builder.sort(sort.clone());
+    }
+    if let Some(sel) = &s.table_selected {
+        table_builder = table_builder.selected_keys([sel.clone()]);
+    }
+
+    let progress_table_card = section_card(
+        "surfaces-progress-table-card",
+        "ProgressCircle & Table",
+        "Circular determinate/indeterminate progress rings and HeroUI Primary tray data table.",
+        col()
+            .w_full()
+            .gap(16.0)
+            .child(progress_circle_row)
+            .child(table_builder.build(k)),
+        k,
+    );
+
     let (feedback_card, icon_card, alert_card, avatar_card) = extras_cards(s, k);
 
     col()
@@ -194,11 +308,12 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .child(page_header(
             "surfaces-header",
             "Surfaces & Display",
-            "Containers, typography hierarchy, loaders, vector icons, alerts, and avatars.",
+            "Containers, typography, tables, loaders, vector icons, alerts, and avatars.",
             k,
         ))
         .child(surface_card)
         .child(typo_card)
+        .child(progress_table_card)
         .child(feedback_card)
         .child(icon_card)
         .child(alert_card)

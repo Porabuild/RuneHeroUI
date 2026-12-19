@@ -848,3 +848,112 @@ fn command_palette_filters_groups_and_executes() {
     assert!(!rt.state.open);
     assert_eq!(rt.state.closes, 2);
 }
+
+#[test]
+fn autocomplete_single_and_multiple_selection_with_filter() {
+    use crate::core::SelectionMode;
+
+    struct App {
+        open: bool,
+        mode: SelectionMode,
+        query: TextEdit,
+        selected: Vec<String>,
+        closes: usize,
+        clears: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let ac = Autocomplete::new("ac", &s.query)
+            .label("Language")
+            .placeholder("Select a language")
+            .is_required(true)
+            .selection_mode(s.mode)
+            .open(s.open)
+            .selected_keys(s.selected.clone())
+            .options([
+                AutocompleteOption::new("rs", "Rust").description("Systems"),
+                AutocompleteOption::new("ts", "TypeScript"),
+                AutocompleteOption::new("py", "Python").disabled(true),
+            ])
+            .on_edit(|a: &mut App| &mut a.query)
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_clear(|a: &mut App| {
+                a.query = TextEdit::new("");
+                a.clears += 1;
+            })
+            .on_selection_change(|a: &mut App, keys| a.selected = keys.to_vec())
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(ac), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            mode: SelectionMode::Single,
+            query: TextEdit::new(""),
+            selected: Vec::new(),
+            closes: 0,
+            clears: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    assert!(find_el(&rt, "required").is_some());
+    click_key(&mut rt, "ac-field");
+    assert!(rt.state.open);
+    assert!(find_el(&rt, "ac-content").is_some());
+    assert!(find_el(&rt, "ac-search").is_some());
+
+    // Disabled option cannot be picked.
+    click_key(&mut rt, "ac-option-py");
+    assert!(rt.state.selected.is_empty());
+    assert!(rt.state.open);
+
+    // Single selection picks and closes popover.
+    click_key(&mut rt, "ac-option-rs");
+    assert_eq!(rt.state.selected, vec!["rs".to_owned()]);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    // Filter narrows options and clear button resets query.
+    rt.update(|s, _| {
+        s.open = true;
+        s.mode = SelectionMode::Multiple;
+        s.query.text = "type".to_owned();
+    });
+    settle(&mut rt);
+    assert!(find_el(&rt, "ac-option-ts").is_some());
+    assert!(find_el(&rt, "ac-option-rs").is_none());
+
+    // Multiple selection toggles item and keeps popover open.
+    click_key(&mut rt, "ac-option-ts");
+    assert_eq!(rt.state.selected, vec!["rs".to_owned(), "ts".to_owned()]);
+    assert!(rt.state.open);
+
+    click_key(&mut rt, "ac-clear");
+    assert_eq!(rt.state.clears, 1);
+    assert!(rt.state.query.text.is_empty());
+    assert!(find_el(&rt, "ac-option-rs").is_some());
+
+    // Toggling an already-selected item removes it.
+    click_key(&mut rt, "ac-option-rs");
+    assert_eq!(rt.state.selected, vec!["ts".to_owned()]);
+
+    // Empty state on unmatched filter.
+    rt.update(|s, _| s.query.text = "zzzz".to_owned());
+    settle(&mut rt);
+    assert!(find_el(&rt, "ac-empty").is_some());
+
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}

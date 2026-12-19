@@ -1,7 +1,7 @@
 //! Hybrid HeroUI v3.2.7 design system for [Rune](https://github.com/anomalyco/rune).
 //!
 //! `rune-heroui` is a single crate bundling HeroUI v3 prop vocabularies and
-//! OKLCH/OKLab math, design tokens and 245 Lucide icons, 47 hybrid components,
+//! OKLCH/OKLab math, design tokens and 245 Lucide icons, 66 hybrid components,
 //! and native `rune-kit` interop under one `Kit`.
 //!
 //! # Feature flags
@@ -93,7 +93,7 @@ pub mod core;
 pub mod theme;
 
 /// Hybrid HeroUI v3 components grouped into `display`, `buttons`, `forms`,
-/// `overlays`, and shared `common` helpers.
+/// `overlays`, `colors`, `dates`, and shared `common` helpers.
 #[cfg(feature = "components")]
 pub mod components;
 

@@ -4,8 +4,9 @@ use rune::{El, TextStyle, col, row, text};
 use rune_heroui::kit::Kit;
 use rune_heroui::{
     Alert, AlertStatus, Avatar, AvatarSize, Card, CardDescription, CardFooter, CardHeader,
-    CardTitle, Color, HeroIcon, IconName, Link, Prominence, ScrollShadow, ScrollShadowVisibility,
-    Separator, Size, Skeleton, Spinner, SpinnerSize, Surface, Text, TextSize,
+    CardTitle, Chip, ChipVariant, Color, HeroIcon, IconName, Link, ProgressCircle, Prominence,
+    ScrollShadow, ScrollShadowVisibility, Separator, Size, Skeleton, Spinner, SpinnerSize, Surface,
+    Table, TableAlign, TableColumn, TableRow, Text, TextSize,
 };
 
 use crate::state::GalleryState;
@@ -68,6 +69,13 @@ pub fn render(
                     )
                     .build(k),
             )
+            .build(k),
+        "progresscircle" => ProgressCircle::new()
+            .key("tile-progresscircle")
+            .value(60.0)
+            .size(Size::Md)
+            .color(Color::Accent)
+            .label("Loading progress")
             .build(k),
         "scrollshadow" => {
             let rows = (1..=14).map(|i| {
@@ -148,6 +156,54 @@ pub fn render(
                     .color(theme.colors.foreground),
             )
             .build(k),
+        "table" => {
+            let status_chip = |label: &'static str, color: Color| {
+                Chip::new(label)
+                    .color(color)
+                    .variant(ChipVariant::Soft)
+                    .size(Size::Sm)
+                    .build(k)
+            };
+            Table::new()
+                .key("tile-table")
+                .label("Team members")
+                .w(287.0)
+                .column(TableColumn::new("Name").width(114.0))
+                .column(
+                    TableColumn::new("Role")
+                        .width(86.0)
+                        .align(TableAlign::Center)
+                        .header_align(TableAlign::Start),
+                )
+                .column(
+                    TableColumn::new("Status")
+                        .width(79.0)
+                        .align(TableAlign::Center)
+                        .header_align(TableAlign::Start),
+                )
+                .row(
+                    TableRow::new("tony")
+                        .text_value("Tony Reichert")
+                        .text_cell("Tony Reichert")
+                        .text_cell("CEO")
+                        .el_cell(status_chip("Active", Color::Success)),
+                )
+                .row(
+                    TableRow::new("zoey")
+                        .text_value("Zoey Lang")
+                        .text_cell("Zoey Lang")
+                        .text_cell("Tech Lead")
+                        .el_cell(status_chip("Paused", Color::Warning)),
+                )
+                .row(
+                    TableRow::new("jane")
+                        .text_value("Jane Fisher")
+                        .text_cell("Jane Fisher")
+                        .text_cell("Designer")
+                        .el_cell(status_chip("Vacation", Color::Danger)),
+                )
+                .build(k)
+        }
         "typography" => Text::new(
             "Typography sets the size, weight and line height of a run of text.",
         )

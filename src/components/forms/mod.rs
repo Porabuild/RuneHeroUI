@@ -8,6 +8,7 @@
 
 mod checkbox;
 mod field;
+mod fieldset;
 mod form;
 mod input;
 mod input_group;
@@ -16,11 +17,15 @@ mod list_box;
 mod number_field;
 mod progress;
 mod radio;
+mod search_field;
 mod slider;
 mod switch;
 
 pub use checkbox::{Checkbox, CheckboxGroup, CheckboxItem};
 pub use field::{Description, Field, FieldError, Label};
+pub use fieldset::{
+    Fieldset, FieldsetActions, FieldsetDescription, FieldsetFieldGroup, FieldsetLegend,
+};
 pub use form::Form;
 pub use input::{Input, TextArea};
 pub use input_group::InputGroup;
@@ -29,6 +34,7 @@ pub use list_box::{ListBox, ListBoxItem, ListBoxSection};
 pub use number_field::{NumberField, NumberFieldState};
 pub use progress::{Meter, ProgressBar};
 pub use radio::{RadioGroup, RadioItem};
+pub use search_field::SearchField;
 pub use slider::Slider;
 pub use switch::Switch;
 

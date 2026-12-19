@@ -1,6 +1,8 @@
-//! 48-component pixel-parity tile registry mirroring HeroGPUI's `.shots/*-tile-*.png` grid.
+//! 66-component pixel-parity tile registry mirroring HeroGPUI's `.shots/*-tile-*.png` grid.
 
 mod buttons;
+mod colors;
+mod dates;
 mod display;
 mod forms;
 mod overlays;
@@ -10,66 +12,82 @@ use rune_heroui::kit::Kit;
 
 use crate::state::GalleryState;
 
-/// All 48 component slugs with HeroGPUI v3 light and dark tile references.
+/// All 66 component slugs with HeroGPUI v3 light and dark tile references (alphabetical).
 #[cfg(test)]
 pub const TILE_SLUGS: &[&str] = &[
-    // buttons (14)
     "accordion",
+    "alert",
+    "alertdialog",
+    "autocomplete",
+    "avatar",
     "badge",
     "breadcrumbs",
     "button",
     "buttongroup",
-    "chip",
-    "closebutton",
-    "disclosure",
-    "kbd",
-    "link",
-    "pagination",
-    "tabs",
-    "taggroup",
-    "togglebutton",
-    // display (9)
-    "alert",
-    "avatar",
+    "calendar",
     "card",
-    "scrollshadow",
-    "separator",
-    "skeleton",
-    "spinner",
-    "surface",
-    "typography",
-    // forms (16)
     "checkbox",
     "checkboxgroup",
+    "chip",
+    "closebutton",
+    "colorarea",
+    "colorfield",
+    "colorpicker",
+    "colorslider",
+    "colorswatch",
+    "colorswatchpicker",
+    "combobox",
+    "datefield",
+    "datepicker",
+    "daterangepicker",
+    "disclosure",
+    "drawer",
+    "dropdown",
+    "fieldset",
     "form",
     "input",
     "inputgroup",
     "inputotp",
+    "kbd",
     "label-messages",
+    "link",
     "listbox",
     "meter",
+    "modal",
     "numberfield",
+    "pagination",
+    "popover",
     "progressbar",
+    "progresscircle",
     "radiogroup",
+    "rangecalendar",
+    "scrollshadow",
+    "searchfield",
+    "select",
+    "separator",
+    "skeleton",
     "slider",
+    "spinner",
+    "surface",
     "switch",
+    "table",
+    "tabs",
+    "taggroup",
     "textarea",
     "textfield",
-    // overlays (9)
-    "alertdialog",
-    "combobox",
-    "drawer",
-    "dropdown",
-    "modal",
-    "popover",
-    "select",
+    "timefield",
     "toast",
+    "togglebutton",
+    "toolbar",
     "tooltip",
+    "typography",
 ];
 
 /// Renders the bare component tile for `slug` without gallery shell chrome.
 pub fn render_tile(slug: &str, s: &GalleryState, k: &Kit, dark: bool, layer: &mut Vec<El>) -> El {
     buttons::render(slug, s, k, dark, layer)
+        .or_else(|| colors::render(slug, s, k, dark, layer))
+        .or_else(|| dates::render(slug, s, k, dark, layer))
         .or_else(|| display::render(slug, s, k, dark, layer))
         .or_else(|| forms::render(slug, s, k, dark, layer))
         .or_else(|| overlays::render(slug, s, k, dark, layer))

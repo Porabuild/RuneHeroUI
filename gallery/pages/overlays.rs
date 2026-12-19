@@ -4,10 +4,10 @@
 use rune::{El, col, row};
 use rune_heroui::kit::Kit;
 use rune_heroui::{
-    Alert, AlertDialog, AlertStatus, Avatar, Backdrop, Button, Color, ComboBox, ComboBoxOption,
-    Drawer, DrawerSide, Dropdown, DropdownItem, DropdownSection, HoverCard, IconName, Modal,
-    ModalSize, Placement, Popover, Select, SelectOption, Size, Text, TextColor, TextSize,
-    TextWeight, Tooltip, Variant,
+    Alert, AlertDialog, AlertStatus, Autocomplete, AutocompleteOption, Avatar, Backdrop, Button,
+    Color, ComboBox, ComboBoxOption, Drawer, DrawerSide, Dropdown, DropdownItem, DropdownSection,
+    HoverCard, IconName, Modal, ModalSize, Placement, Popover, Select, SelectOption, Size, Text,
+    TextColor, TextSize, TextWeight, Tooltip, Variant,
 };
 
 use crate::state::GalleryState;
@@ -385,16 +385,38 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         })
         .build(k, layer);
 
+    let autocomplete_el = Autocomplete::new("demo-autocomplete", &s.autocomplete_query)
+        .label("Language")
+        .placeholder("Select a language…")
+        .width(260.0)
+        .open(s.autocomplete_open)
+        .selected(s.autocomplete_value.as_deref())
+        .options([
+            AutocompleteOption::new("rust", "Rust"),
+            AutocompleteOption::new("ts", "TypeScript"),
+            AutocompleteOption::new("py", "Python"),
+            AutocompleteOption::new("go", "Go"),
+        ])
+        .on_edit(|st: &mut GalleryState| &mut st.autocomplete_query)
+        .on_toggle(|st: &mut GalleryState| st.autocomplete_open = !st.autocomplete_open)
+        .on_close(|st: &mut GalleryState| st.autocomplete_open = false)
+        .on_select(|st: &mut GalleryState, val: &str| {
+            st.autocomplete_value = Some(val.to_owned());
+            st.overlay_last_event = format!("Autocomplete picked: {val}");
+        })
+        .build(k, layer);
+
     let pickers_card = section_card(
         "overlays-pickers-card",
-        "Select & ComboBox",
+        "Select, ComboBox & Autocomplete",
         "Searchable and static floating option pickers with live filtering and checkmark state.",
         row()
             .w_full()
             .gap(20.0)
             .flex_wrap()
             .child(select_el)
-            .child(combobox_el),
+            .child(combobox_el)
+            .child(autocomplete_el),
         k,
     );
 

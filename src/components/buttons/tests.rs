@@ -1000,6 +1000,93 @@ fn button_press_scale_applies_only_to_standalone_enabled_buttons() {
 }
 
 #[test]
+fn toolbar_roving_focus_attached_surface_and_separator() {
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let k = kit(true);
+        col().items_start().gap(12.0).padding(8.0).child(
+            Toolbar::new()
+                .key("tb")
+                .label("Edit actions")
+                .is_attached(true)
+                .child(
+                    Button::new("Cut")
+                        .key("tb-cut")
+                        .variant(Variant::Tertiary)
+                        .size(Size::Sm)
+                        .build(k),
+                )
+                .separator()
+                .child(
+                    Button::new("Copy")
+                        .key("tb-copy")
+                        .variant(Variant::Tertiary)
+                        .size(Size::Sm)
+                        .build(k),
+                )
+                .child(
+                    Button::new("Paste")
+                        .key("tb-paste")
+                        .variant(Variant::Tertiary)
+                        .size(Size::Sm)
+                        .build(k),
+                )
+                .build(k),
+        )
+    }
+
+    let mut rt = Runtime::new((), view, (420.0, 120.0), Env::new(true, 1.0));
+    settle(&mut rt);
+
+    let a11y = rt.accessibility_json();
+    let tb = find_a11y(&a11y, "tb").expect("toolbar in a11y tree");
+    assert_eq!(tb["role"], "toolbar");
+    assert_eq!(tb["name"], "Edit actions");
+
+    let els = rt.elements();
+    let tb_el = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("tb"))
+        .expect("tb element");
+    assert_eq!(
+        tb_el.fill,
+        crate::theme::Theme::dark().colors.surface.background
+    );
+    assert!(tb_el.border_color.is_some());
+
+    let sep = els
+        .iter()
+        .find(|e| e.path.starts_with(&tb_el.path) && e.role == "separator")
+        .expect("toolbar separator");
+    assert!((sep.rect[2] - 1.0).abs() < 0.2);
+    assert!((sep.rect[3] - 16.0).abs() < 0.5);
+
+    // Move focus into the toolbar via Tab and rove with arrow keys without wrapping.
+    let key = |rt: &mut Runtime<()>, k: rune::Key| {
+        rt.key(rune::KeyEvent {
+            key: k,
+            mods: rune::Mods::default(),
+        });
+        rt.frame(0.016);
+    };
+    let focused_key = |rt: &Runtime<()>| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.focused)
+            .and_then(|e| e.key)
+    };
+    key(&mut rt, rune::Key::Tab);
+    assert_eq!(focused_key(&rt).as_deref(), Some("tb-cut"));
+    key(&mut rt, rune::Key::Right);
+    assert_eq!(focused_key(&rt).as_deref(), Some("tb-copy"));
+    key(&mut rt, rune::Key::Right);
+    assert_eq!(focused_key(&rt).as_deref(), Some("tb-paste"));
+    key(&mut rt, rune::Key::Right);
+    assert_eq!(focused_key(&rt).as_deref(), Some("tb-paste"));
+    key(&mut rt, rune::Key::Left);
+    assert_eq!(focused_key(&rt).as_deref(), Some("tb-copy"));
+}
+
+#[test]
 fn tabs_vertical_secondary_indicator_matches_selected_tab_geometry() {
     struct App {
         selected: String,

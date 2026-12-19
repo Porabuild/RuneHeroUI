@@ -102,7 +102,7 @@ fn every_scene_renders_in_light_and_dark() {
 
 #[test]
 fn every_tile_scene_renders_at_624x361() {
-    assert_eq!(crate::tiles::TILE_SLUGS.len(), 48);
+    assert_eq!(crate::tiles::TILE_SLUGS.len(), 66);
     for slug in crate::tiles::TILE_SLUGS {
         let scene_id = format!("tile:{slug}");
         let (_, setup) = SCENES

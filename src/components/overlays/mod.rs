@@ -17,6 +17,7 @@ use crate::components::common::{
 };
 
 pub mod alert_dialog;
+pub mod autocomplete;
 pub mod combo_box;
 pub mod command_palette;
 pub mod drawer;
@@ -29,6 +30,7 @@ pub mod toast;
 pub mod tooltip;
 
 pub use alert_dialog::AlertDialog;
+pub use autocomplete::{Autocomplete, AutocompleteOption};
 pub use combo_box::{ComboBox, ComboBoxOption};
 pub use command_palette::{CommandGroup, CommandItem, CommandPalette};
 pub use drawer::{Drawer, DrawerSide};

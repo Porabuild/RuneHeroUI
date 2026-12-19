@@ -5,7 +5,8 @@ use rune_heroui::kit::Kit;
 use rune_heroui::{
     Badge, BadgeAnchor, BadgePlacement, BadgeVariant, Button, ButtonGroup, Chip, ChipVariant,
     CloseButton, Color, HeroIcon, IconName, Kbd, KbdKey, KbdVariant, Link, LinkUnderline,
-    Orientation, Size, Text, TextColor, TextSize, TextWeight, ToggleButton, ToggleVariant, Variant,
+    Orientation, Size, Text, TextColor, TextSize, TextWeight, ToggleButton, ToggleVariant, Toolbar,
+    Variant,
 };
 
 use crate::state::{DEFAULT_CHIPS, GalleryState};
@@ -208,6 +209,88 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         k,
     );
 
+    let toolbar_card = section_card(
+        "buttons-toolbar-card",
+        "Toolbar",
+        "Roving-focus horizontal action bars in detached and attached pill styles.",
+        wrap_row("toolbar-demos", 16.0)
+            .child(
+                Toolbar::new()
+                    .key("buttons-toolbar-default")
+                    .label("Clipboard actions")
+                    .child(
+                        Button::new("Cut")
+                            .key("tb-cut")
+                            .variant(Variant::Tertiary)
+                            .size(Size::Sm)
+                            .leading_icon(IconName::Scissors)
+                            .on_press(|st: &mut GalleryState| {
+                                st.toolbar_last = "Cut".to_owned();
+                            })
+                            .build(k),
+                    )
+                    .child(
+                        Button::new("Copy")
+                            .key("tb-copy")
+                            .variant(Variant::Tertiary)
+                            .size(Size::Sm)
+                            .leading_icon(IconName::Copy)
+                            .on_press(|st: &mut GalleryState| {
+                                st.toolbar_last = "Copy".to_owned();
+                            })
+                            .build(k),
+                    )
+                    .separator()
+                    .child(
+                        Button::new("Paste")
+                            .key("tb-paste")
+                            .variant(Variant::Tertiary)
+                            .size(Size::Sm)
+                            .leading_icon(IconName::Clipboard)
+                            .on_press(|st: &mut GalleryState| {
+                                st.toolbar_last = "Paste".to_owned();
+                            })
+                            .build(k),
+                    )
+                    .build(k),
+            )
+            .child(
+                Toolbar::new()
+                    .key("buttons-toolbar-attached")
+                    .label("Formatting actions")
+                    .is_attached(true)
+                    .child(
+                        Button::icon_only(IconName::Bold, "Bold")
+                            .key("tb-bold")
+                            .variant(Variant::Ghost)
+                            .size(Size::Sm)
+                            .on_press(|st: &mut GalleryState| {
+                                st.toolbar_last = "Bold".to_owned();
+                            })
+                            .build(k),
+                    )
+                    .child(
+                        Button::icon_only(IconName::Italic, "Italic")
+                            .key("tb-italic")
+                            .variant(Variant::Ghost)
+                            .size(Size::Sm)
+                            .on_press(|st: &mut GalleryState| {
+                                st.toolbar_last = "Italic".to_owned();
+                            })
+                            .build(k),
+                    )
+                    .separator()
+                    .child(
+                        Text::new(format!("Last: {}", s.toolbar_last))
+                            .size(TextSize::Xs)
+                            .color(TextColor::Muted)
+                            .build(k),
+                    )
+                    .build(k),
+            ),
+        k,
+    );
+
     let (chip_card, misc_card) = extras_cards(s, k);
 
     col()
@@ -217,11 +300,12 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .child(page_header(
             "buttons-header",
             "Buttons & Actions",
-            "Complete trigger, grouping, toggle, chip, badge, keycap, and link catalog.",
+            "Complete trigger, grouping, toggle, toolbar, chip, badge, keycap, and link catalog.",
             k,
         ))
         .child(button_card)
         .child(group_card)
+        .child(toolbar_card)
         .child(chip_card)
         .child(misc_card)
 }

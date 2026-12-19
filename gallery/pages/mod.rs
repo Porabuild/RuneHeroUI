@@ -1,6 +1,8 @@
 //! Category page renderers and global overlay helpers.
 
 mod buttons;
+mod colors;
+mod dates;
 mod forms;
 mod interop;
 mod navigation;
@@ -29,6 +31,8 @@ pub fn render_category(s: &GalleryState, k: &Kit, dark: bool, layer: &mut Vec<El
         (Category::Forms, _) => forms::view(s, k),
         (Category::Navigation, SubView::NavigationExtras) => navigation::view_extras(s, k),
         (Category::Navigation, _) => navigation::view(s, k),
+        (Category::Colors, _) => colors::view(s, k, layer),
+        (Category::Dates, _) => dates::view(s, k, layer),
         (Category::Overlays, _) => overlays::view(s, k, layer),
         (Category::States, _) => states::view(s, k),
         (Category::Interop, _) => interop::view(s, k),

@@ -1194,3 +1194,144 @@ fn checkbox_description_uses_muted_ink() {
         .expect("checkbox description");
     assert_eq!(desc.text_color, Some(Theme::light().colors.muted));
 }
+
+#[test]
+fn fieldset_groups_legend_fields_and_actions() {
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let k = kit(false);
+        let street = TextEdit::new("");
+        col().w(280.0).padding(8.0).child(
+            Fieldset::new()
+                .key("fs")
+                .label("Shipping address")
+                .child(
+                    FieldsetLegend::new("Shipping address")
+                        .key("legend")
+                        .build(k),
+                )
+                .child(
+                    FieldsetDescription::new("Where orders ship.")
+                        .key("desc")
+                        .build(k),
+                )
+                .child(
+                    FieldsetFieldGroup::new()
+                        .key("fg")
+                        .child(
+                            Field::new()
+                                .key("street-field")
+                                .label("Street")
+                                .control(Input::new(&street).key("street").build(k))
+                                .build(k),
+                        )
+                        .build(k),
+                )
+                .child(
+                    FieldsetActions::new()
+                        .key("actions")
+                        .child(
+                            crate::components::buttons::Button::new("Save")
+                                .key("save")
+                                .build(k),
+                        )
+                        .build(k),
+                )
+                .build(k),
+        )
+    }
+
+    let mut rt = Runtime::new((), view, (320.0, 260.0), Env::new(false, 1.0));
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let tree = rt.accessibility_json();
+    let fs = find_a11y(&tree, "fs").expect("fieldset group");
+    assert_eq!(fs["role"], "group");
+    assert_eq!(fs["name"], "Shipping address");
+
+    let els = rt.elements();
+    let legend = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("legend"))
+        .expect("legend");
+    let fg = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("fg"))
+        .expect("field group");
+    let actions = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("actions"))
+        .expect("actions");
+    assert!(legend.rect[1] < fg.rect[1] && fg.rect[1] < actions.rect[1]);
+}
+
+#[test]
+fn search_field_clears_via_button_and_escape() {
+    struct App {
+        query: TextEdit,
+        cleared: usize,
+        changes: usize,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        col().w(280.0).padding(8.0).child(
+            SearchField::new(&s.query)
+                .key("sf")
+                .label("Search docs")
+                .placeholder("Search components")
+                .on_edit(|s: &mut App| &mut s.query)
+                .on_change(|s: &mut App| s.changes += 1)
+                .on_clear(|s: &mut App| s.cleared += 1)
+                .build(k),
+        )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            query: TextEdit::new("button"),
+            cleared: 0,
+            changes: 0,
+        },
+        view,
+        (320.0, 120.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let tree = rt.accessibility_json();
+    let input = find_a11y(&tree, "input").expect("searchbox input");
+    assert_eq!(input["role"], "search-input");
+
+    // Clicking the trailing clear CloseButton clears the query and fires callbacks.
+    let clear_rect = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("sf/clear"))
+        .expect("clear button")
+        .rect;
+    rt.pointer_down(
+        clear_rect[0] + clear_rect[2] * 0.5,
+        clear_rect[1] + clear_rect[3] * 0.5,
+    );
+    rt.pointer_up(
+        clear_rect[0] + clear_rect[2] * 0.5,
+        clear_rect[1] + clear_rect[3] * 0.5,
+    );
+    rt.frame(1.0 / 60.0);
+    assert!(rt.state.query.text.is_empty());
+    assert_eq!(rt.state.cleared, 1);
+    assert_eq!(rt.state.changes, 1);
+
+    // Typing again restores clear button; Escape clears the query.
+    rt.update(|s, _| s.query = TextEdit::new("tabs"));
+    rt.frame(0.0);
+    rt.update(|_, tx| tx.focus("input", false));
+    rt.frame(0.0);
+    press_key(&mut rt, Key::Escape);
+    assert!(rt.state.query.text.is_empty());
+    assert_eq!(rt.state.cleared, 2);
+}

@@ -5,9 +5,10 @@ use rune::{El, col, row};
 use rune_heroui::kit::Kit;
 use rune_heroui::{
     Alert, AlertStatus, Button, Checkbox, CheckboxGroup, CheckboxItem, Color, Field, FieldVariant,
-    Form, IconName, Input, InputGroup, InputOtp, ListBox, ListBoxItem, ListBoxSection, Meter,
-    NumberField, ProgressBar, RadioGroup, RadioItem, SelectionMode, SharedString, Size, Slider,
-    Switch, Text, TextArea, TextColor, TextSize, Variant,
+    Fieldset, FieldsetActions, FieldsetDescription, FieldsetFieldGroup, FieldsetLegend, Form,
+    IconName, Input, InputGroup, InputOtp, ListBox, ListBoxItem, ListBoxSection, Meter,
+    NumberField, ProgressBar, RadioGroup, RadioItem, SearchField, SelectionMode, SharedString,
+    Size, Slider, Switch, Text, TextArea, TextColor, TextSize, Variant,
 };
 
 use crate::state::GalleryState;
@@ -172,6 +173,89 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         k,
     );
 
+    let search_fieldset_card = section_card(
+        "forms-search-fieldset-card",
+        "SearchField & Fieldset",
+        "Clearable search box with Escape support and structured fieldset grouping.",
+        row()
+            .w_full()
+            .gap(24.0)
+            .flex_wrap()
+            .child(
+                col().w(280.0).child(
+                    SearchField::new(&s.search_query)
+                        .key("forms-search-field")
+                        .label("Search docs")
+                        .placeholder("Search components…")
+                        .description("Press Escape or × to clear.")
+                        .on_edit(|st: &mut GalleryState| &mut st.search_query)
+                        .build(k),
+                ),
+            )
+            .child(
+                col().w(340.0).child(
+                    Fieldset::new()
+                        .key("forms-fieldset")
+                        .label("Shipping address")
+                        .surface(true)
+                        .child(FieldsetLegend::new("Shipping address").build(k))
+                        .child(
+                            FieldsetDescription::new("Where should hardware kits ship?").build(k),
+                        )
+                        .child(
+                            FieldsetFieldGroup::new()
+                                .child(
+                                    Field::new()
+                                        .label("Street")
+                                        .control(
+                                            Input::new(&s.fieldset_street)
+                                                .key("fieldset-street")
+                                                .on_edit(|st: &mut GalleryState| {
+                                                    &mut st.fieldset_street
+                                                })
+                                                .build(k),
+                                        )
+                                        .build(k),
+                                )
+                                .child(
+                                    Field::new()
+                                        .label("City")
+                                        .control(
+                                            Input::new(&s.fieldset_city)
+                                                .key("fieldset-city")
+                                                .on_edit(|st: &mut GalleryState| {
+                                                    &mut st.fieldset_city
+                                                })
+                                                .build(k),
+                                        )
+                                        .build(k),
+                                )
+                                .build(k),
+                        )
+                        .child(
+                            FieldsetActions::new()
+                                .child(
+                                    Button::new("Cancel")
+                                        .key("fieldset-cancel")
+                                        .variant(Variant::Tertiary)
+                                        .size(Size::Sm)
+                                        .build(k),
+                                )
+                                .child(
+                                    Button::new("Save")
+                                        .key("fieldset-save")
+                                        .variant(Variant::Primary)
+                                        .size(Size::Sm)
+                                        .build(k),
+                                )
+                                .build(k),
+                        )
+                        .build(k),
+                ),
+            ),
+        k,
+    );
+
     let (form_card, listbox_card) = input_cards(s, k);
 
     col()
@@ -181,11 +265,12 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .child(page_header(
             "forms-header",
             "Forms & Data Entry",
-            "Accessible form primitives, sliders, meters, OTP input, steppers, and validation.",
+            "Accessible form primitives, sliders, meters, search, fieldset, OTP, and validation.",
             k,
         ))
         .child(toggles_card)
         .child(meters_card)
+        .child(search_fieldset_card)
         .child(form_card)
         .child(listbox_card)
 }

@@ -3,7 +3,11 @@
 use rune::TextEdit;
 use rune_heroui::kit;
 use rune_heroui::theme::{Appearance, Theme};
-use rune_heroui::{DrawerSide, IconName, SharedString, ToastItem, ValidationErrors, oklch};
+use rune_heroui::{
+    DateFieldState, DatePickerState, DateRange, DateRangePickerState, DateValue, DrawerSide,
+    IconName, PickerColor, SharedString, TableSort, TimeFieldState, TimeValue, ToastItem,
+    ValidationErrors, oklch,
+};
 
 /// Top-level gallery navigation categories.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -11,15 +15,19 @@ pub enum Category {
     /// Hero overview card, quick stats, and live interactive preview.
     #[default]
     Overview,
-    /// Buttons, button groups, toggle buttons, chips, badges, kbd, and links.
+    /// Buttons, button groups, toggle buttons, toolbar, chips, badges, kbd, and links.
     Buttons,
-    /// Surfaces, cards, typography, separators, skeletons, spinners, icons, alerts, and avatars.
+    /// Surfaces, cards, typography, separators, skeletons, spinners, progress circle, table, icons, alerts, and avatars.
     Surfaces,
-    /// Form inputs, toggles, sliders, progress/meter, OTP, number field, validation, and listbox.
+    /// Form inputs, toggles, sliders, progress/meter, OTP, number field, search field, fieldset, validation, and listbox.
     Forms,
     /// Tabs, accordion, disclosure, breadcrumbs, pagination, and tag groups.
     Navigation,
-    /// Modal, alert dialog, drawer, popover, tooltip, hover card, dropdown, select, combobox, toasts, and palette.
+    /// Color swatches, swatch picker, color area, sliders, field, and picker.
+    Colors,
+    /// Calendar, range calendar, date/time fields, and date/range pickers.
+    Dates,
+    /// Modal, alert dialog, drawer, popover, tooltip, hover card, dropdown, select, combobox, autocomplete, toasts, and palette.
     Overlays,
     /// Forced interaction and validation states matrix.
     States,
@@ -45,12 +53,14 @@ pub enum SubView {
 
 impl Category {
     /// Every category in sidebar order.
-    pub const ALL: [Category; 8] = [
+    pub const ALL: [Category; 10] = [
         Category::Overview,
         Category::Buttons,
         Category::Surfaces,
         Category::Forms,
         Category::Navigation,
+        Category::Colors,
+        Category::Dates,
         Category::Overlays,
         Category::States,
         Category::Interop,
@@ -64,6 +74,8 @@ impl Category {
             Category::Surfaces => "surfaces",
             Category::Forms => "forms",
             Category::Navigation => "navigation",
+            Category::Colors => "colors",
+            Category::Dates => "dates",
             Category::Overlays => "overlays",
             Category::States => "states",
             Category::Interop => "rune-kit-interop",
@@ -78,6 +90,8 @@ impl Category {
             Category::Surfaces => "Surfaces",
             Category::Forms => "Forms",
             Category::Navigation => "Navigation",
+            Category::Colors => "Colors",
+            Category::Dates => "Dates",
             Category::Overlays => "Overlays",
             Category::States => "States",
             Category::Interop => "rune-kit Interop",
@@ -88,11 +102,13 @@ impl Category {
     pub const fn subtitle(self) -> &'static str {
         match self {
             Category::Overview => "HeroUI v3.2.7 components on Rune and rune-kit.",
-            Category::Buttons => "Triggers, groups, toggles, chips, badges, and links.",
-            Category::Surfaces => "Surfaces, cards, type, loaders, icons, alerts, avatars.",
-            Category::Forms => "Fields, toggles, sliders, meters, OTP, and validation.",
-            Category::Navigation => "Tabs, accordions, breadcrumbs, pagination, and tags.",
-            Category::Overlays => "Modals, drawers, popovers, menus, pickers, and toasts.",
+            Category::Buttons => "Triggers, groups, toolbars, chips, badges, links.",
+            Category::Surfaces => "Surfaces, cards, tables, loaders, icons, avatars.",
+            Category::Forms => "Fields, toggles, sliders, search, OTP, validation.",
+            Category::Navigation => "Tabs, accordions, breadcrumbs, pagination, tags.",
+            Category::Colors => "Swatches, area, channel sliders, hex field, picker.",
+            Category::Dates => "Calendars, range grids, date/time fields, pickers.",
+            Category::Overlays => "Modals, drawers, menus, pickers, autocomplete.",
             Category::States => "Forced interaction and validation states.",
             Category::Interop => "Native rune-kit widgets sharing one HeroUI Kit.",
         }
@@ -106,6 +122,8 @@ impl Category {
             Category::Surfaces => IconName::Layers,
             Category::Forms => IconName::SlidersHorizontal,
             Category::Navigation => IconName::Compass,
+            Category::Colors => IconName::Palette,
+            Category::Dates => IconName::Calendar,
             Category::Overlays => IconName::Maximize2,
             Category::States => IconName::Eye,
             Category::Interop => IconName::Puzzle,
@@ -276,6 +294,31 @@ pub struct GalleryState {
     pub state_input_edit: TextEdit,
     pub state_group_edit: TextEdit,
     pub state_slider: f32,
+
+    // Colors page
+    pub color_value: PickerColor,
+    pub color_hex_edit: TextEdit,
+    pub color_picker_open: bool,
+
+    // Dates page
+    pub date_cal_state: DatePickerState,
+    pub date_range_cal_state: DatePickerState,
+    pub date_field_state: DateFieldState,
+    pub date_picker_field: DateFieldState,
+    pub date_range_picker_state: DateRangePickerState,
+    pub time_field_state: TimeFieldState,
+
+    // Wave A demos
+    pub toolbar_last: String,
+    pub progress_circle_val: f32,
+    pub table_selected: Option<String>,
+    pub table_sort: Option<TableSort>,
+    pub search_query: TextEdit,
+    pub fieldset_street: TextEdit,
+    pub fieldset_city: TextEdit,
+    pub autocomplete_query: TextEdit,
+    pub autocomplete_open: bool,
+    pub autocomplete_value: Option<String>,
 }
 
 impl GalleryState {
@@ -384,6 +427,33 @@ impl GalleryState {
             state_input_edit: TextEdit::new("Hello"),
             state_group_edit: TextEdit::new("ada"),
             state_slider: 62.0,
+
+            color_value: PickerColor::from_hex("#0085F5").unwrap_or_default(),
+            color_hex_edit: TextEdit::new("#0085F5"),
+            color_picker_open: false,
+
+            date_cal_state: DatePickerState::for_month(2026, 9),
+            date_range_cal_state: DatePickerState::for_month_range(2026, 9),
+            date_field_state: DateFieldState::new(DateValue::new(2025, 12, 25)),
+            date_picker_field: DateFieldState::new(DateValue::new(2025, 12, 25)),
+            date_range_picker_state: DateRangePickerState::new(
+                match (DateValue::new(2025, 12, 8), DateValue::new(2025, 12, 14)) {
+                    (Some(start), Some(end)) => Some(DateRange::new(start, end)),
+                    _ => None,
+                },
+            ),
+            time_field_state: TimeFieldState::new(TimeValue::hm(9, 30)),
+
+            toolbar_last: "None".to_owned(),
+            progress_circle_val: 60.0,
+            table_selected: Some("tony".to_owned()),
+            table_sort: None,
+            search_query: TextEdit::new(""),
+            fieldset_street: TextEdit::new("221B Baker Street"),
+            fieldset_city: TextEdit::new("London"),
+            autocomplete_query: TextEdit::new(""),
+            autocomplete_open: false,
+            autocomplete_value: Some("rust".to_owned()),
         }
     }
 
@@ -474,6 +544,8 @@ impl GalleryState {
         self.dropdown_open = false;
         self.select_open = false;
         self.combobox_open = false;
+        self.autocomplete_open = false;
+        self.color_picker_open = false;
         self.command_palette_open = false;
         self.toasts.clear();
     }

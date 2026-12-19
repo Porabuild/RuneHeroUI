@@ -3,10 +3,10 @@
 use rune::{El, TextEdit, col, row, text};
 use rune_heroui::components::common::hero_tokens;
 use rune_heroui::{
-    Button, Checkbox, CheckboxGroup, CheckboxItem, Color, Description, Field, FieldError, Form,
-    Input, InputGroup, InputOtp, Label, Link, ListBox, ListBoxItem, Meter, NumberField,
-    NumberFieldState, ProgressBar, RadioGroup, RadioItem, SelectionMode, Size, Slider, Switch,
-    TextArea, Variant,
+    Button, Checkbox, CheckboxGroup, CheckboxItem, Color, Description, Field, FieldError, Fieldset,
+    FieldsetActions, FieldsetFieldGroup, FieldsetLegend, Form, Input, InputGroup, InputOtp, Label,
+    Link, ListBox, ListBoxItem, Meter, NumberField, NumberFieldState, ProgressBar, RadioGroup,
+    RadioItem, SearchField, SelectionMode, Size, Slider, Switch, TextArea, Variant,
 };
 use rune_kit::Kit;
 
@@ -53,6 +53,81 @@ pub fn render(
                     .is_disabled(true),
             )
             .build(k),
+        "fieldset" => {
+            let street = TextEdit::new("");
+            let city = TextEdit::new("");
+            col().w(256.0).child(
+                Fieldset::new()
+                    .key("tile-fieldset")
+                    .label("Shipping address")
+                    .child(FieldsetLegend::new("Shipping address").build(k))
+                    .child(
+                        FieldsetFieldGroup::new()
+                            .child(
+                                Field::new()
+                                    .key("tile-fs-street-field")
+                                    .label("Street")
+                                    .control(
+                                        Input::new(&street)
+                                            .key("tile-fs-street")
+                                            .placeholder("221B Baker Street")
+                                            .build(k),
+                                    )
+                                    .build(k),
+                            )
+                            .child(
+                                Field::new()
+                                    .key("tile-fs-city-field")
+                                    .label("City")
+                                    .control(
+                                        Input::new(&city)
+                                            .key("tile-fs-city")
+                                            .placeholder("London")
+                                            .build(k),
+                                    )
+                                    .build(k),
+                            )
+                            .build(k),
+                    )
+                    .child(
+                        FieldsetActions::new()
+                            .child(
+                                Button::new("Cancel")
+                                    .key("tile-fs-cancel")
+                                    .variant(Variant::Tertiary)
+                                    .build(k),
+                            )
+                            .child(
+                                Button::new("Save")
+                                    .key("tile-fs-save")
+                                    .variant(Variant::Primary)
+                                    .build(k),
+                            )
+                            .build(k),
+                    )
+                    .build(k),
+            )
+        }
+        "searchfield" => {
+            let empty = TextEdit::new("");
+            let tokens = hero_tokens(k);
+            col()
+                .w(256.0)
+                .gap(16.0)
+                .items_start()
+                .child(
+                    SearchField::new(&empty)
+                        .key("tile-searchfield")
+                        .label("Search docs")
+                        .placeholder("Search components")
+                        .build(k),
+                )
+                .child(
+                    text("Type to search")
+                        .font(k.ty.ui)
+                        .color(tokens.theme.colors.foreground),
+                )
+        }
         "form" => {
             let empty_name = TextEdit::new("");
             let empty_email = TextEdit::new("");

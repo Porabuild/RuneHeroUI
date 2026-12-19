@@ -3,14 +3,14 @@
 use rune::{El, TextStyle, col, el, icon, row, text};
 use rune_heroui::kit::Kit;
 use rune_heroui::{
-    Backdrop, Button, ComboBox, ComboBoxOption, DialogRole, Drawer, DrawerSide, Dropdown,
-    DropdownItem, IconName, Modal, ModalSize, Placement, Popover, Select, SelectOption, Size,
-    ToastRegion, Tooltip, Variant,
+    Autocomplete, AutocompleteOption, Backdrop, Button, ComboBox, ComboBoxOption, DialogRole,
+    Drawer, DrawerSide, Dropdown, DropdownItem, IconName, Modal, ModalSize, Placement, Popover,
+    Select, SelectOption, Size, ToastRegion, Tooltip, Variant,
 };
 
 use crate::state::GalleryState;
 
-/// Renders one of the 9 overlay parity tiles, returning `None` for non-overlay slugs.
+/// Renders one of the 10 overlay parity tiles, returning `None` for non-overlay slugs.
 pub fn render(
     slug: &str,
     s: &GalleryState,
@@ -77,6 +77,17 @@ pub fn render(
                 .pt(60.0)
                 .child(trigger)
         }
+        "autocomplete" => Autocomplete::new("tile-autocomplete", &s.combobox_query)
+            .label("Language")
+            .placeholder("Select a language")
+            .width(256.0)
+            .open(false)
+            .options([
+                AutocompleteOption::new("rs", "Rust"),
+                AutocompleteOption::new("ts", "TypeScript"),
+                AutocompleteOption::new("py", "Python"),
+            ])
+            .build(k, layer),
         "combobox" => ComboBox::new("tile-combobox", &s.combobox_query)
             .label("Language")
             .placeholder("Pick or type")

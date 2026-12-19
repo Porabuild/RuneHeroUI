@@ -769,3 +769,144 @@ fn skeleton_and_spinner_advance_frames_and_calm_under_reduced_motion() {
         }
     }
 }
+
+#[test]
+fn progress_circle_supports_sizes_determinate_and_indeterminate_spin() {
+    fn view(dark: &bool, _: &mut Cx<bool>) -> El {
+        let k = kit(*dark);
+        row()
+            .gap(12.0)
+            .child(
+                ProgressCircle::new()
+                    .key("det")
+                    .value(60.0)
+                    .size(Size::Md)
+                    .color(Color::Accent)
+                    .label("Upload")
+                    .build(k),
+            )
+            .child(
+                ProgressCircle::new()
+                    .key("lg-meta")
+                    .value(25.0)
+                    .size(Size::Lg)
+                    .label("Sync")
+                    .show_label(true)
+                    .show_value(true)
+                    .build(k),
+            )
+            .child(
+                ProgressCircle::new()
+                    .key("ind")
+                    .size(Size::Sm)
+                    .is_indeterminate(true)
+                    .label("Working")
+                    .build(k),
+            )
+    }
+
+    for dark in [false, true] {
+        let mut rt = Runtime::new(dark, view, (320.0, 120.0), Env::new(dark, 1.0));
+        rt.set_system_reduced_motion(false);
+        rt.frame(0.0);
+        let els0 = rt.elements();
+        let tree = rt.accessibility_json();
+
+        let det = by_path(&els0, "det");
+        assert!(approx(det.rect[2], 28.0));
+        assert!(approx(det.rect[3], 28.0));
+        assert_eq!(det.role, "progressbar");
+        assert_eq!(det.label.as_deref(), Some("Upload"));
+        let det_a11y = find_a11y(&tree, "det").expect("det a11y");
+        assert_eq!(det_a11y["role"], "progress-indicator");
+
+        let ind = by_path(&els0, "ind");
+        assert!(approx(ind.rect[2], 20.0));
+        let p0 = ind.loop_phase.expect("indeterminate loop phase");
+        for _ in 0..5 {
+            rt.frame(0.05);
+        }
+        let p1 = by_path(&rt.elements(), "ind")
+            .loop_phase
+            .expect("indeterminate loop phase");
+        assert!((p1 - p0).abs() > 0.01);
+
+        let mut reduced = Runtime::new(dark, view, (320.0, 120.0), Env::new(dark, 1.0));
+        reduced.set_system_reduced_motion(true);
+        reduced.frame(0.0);
+        reduced.frame(0.2);
+        assert!(approx(
+            by_path(&reduced.elements(), "ind")
+                .loop_phase
+                .expect("reduced indeterminate phase") as f32,
+            0.0
+        ));
+    }
+}
+
+#[test]
+fn table_renders_primary_tray_handles_sort_selection_and_disabled_rows() {
+    use crate::core::SelectionMode;
+
+    #[derive(Default)]
+    struct State {
+        sorted: Option<String>,
+        selected: Option<String>,
+    }
+
+    fn view(state: &State, _: &mut Cx<State>) -> El {
+        let k = kit(false);
+        let mut table = Table::new()
+            .key("tbl")
+            .label("Team")
+            .w(300.0)
+            .column(TableColumn::new("Name").sortable(true))
+            .column(TableColumn::new("Role").align(TableAlign::Center))
+            .selection_mode(SelectionMode::Single)
+            .sort(TableSort::new(
+                state.sorted.as_deref().unwrap_or("name"),
+                TableSortDirection::Ascending,
+            ))
+            .on_sort(|s: &mut State, col| s.sorted = Some(col.to_owned()))
+            .on_selection_change(|s: &mut State, key| s.selected = Some(key.to_owned()))
+            .row(
+                TableRow::new("tony")
+                    .text_value("Tony Reichert")
+                    .text_cell("Tony Reichert")
+                    .text_cell("CEO"),
+            )
+            .row(
+                TableRow::new("zoey")
+                    .text_value("Zoey Lang")
+                    .text_cell("Zoey Lang")
+                    .text_cell("Tech Lead")
+                    .disabled(true),
+            );
+        if let Some(sel) = &state.selected {
+            table = table.selected_keys([sel.as_str()]);
+        }
+        col().child(table.build(k))
+    }
+
+    let mut rt = Runtime::new(State::default(), view, (360.0, 220.0), Env::new(false, 1.0));
+    rt.frame(0.0);
+    let els = rt.elements();
+    let theme = &hero_tokens(kit(false)).theme;
+
+    let tbl = by_path(&els, "tbl");
+    assert_eq!(tbl.role, "grid");
+    assert!(approx(tbl.rect[2], 300.0));
+    assert!(approx_color(tbl.fill, theme.colors.surface_secondary));
+    let body = by_path(&els, "tbl/body");
+    assert!(approx_color(body.fill, theme.colors.surface.background));
+
+    press_key(&mut rt, "tbl/header/col-name");
+    assert_eq!(rt.state.sorted.as_deref(), Some("name"));
+
+    press_key(&mut rt, "tbl/body/row-tony");
+    assert_eq!(rt.state.selected.as_deref(), Some("tony"));
+
+    // Disabled row ignores presses.
+    press_key(&mut rt, "tbl/body/row-zoey");
+    assert_eq!(rt.state.selected.as_deref(), Some("tony"));
+}

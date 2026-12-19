@@ -8,7 +8,7 @@ use rune_heroui::{
     BadgePlacement, BreadcrumbItem, Breadcrumbs, Button, ButtonGroup, Chip, ChipVariant,
     CloseButton, Color, Disclosure, IconName, Kbd, Link, LinkUnderline, Pagination, Size, TabItem,
     Tabs, TabsVariant, TagGroup, TagItem, Text, TextColor, TextSize, TextWeight, ToggleButton,
-    ToggleVariant, Variant,
+    ToggleVariant, Toolbar, Variant,
 };
 
 use crate::state::GalleryState;
@@ -265,6 +265,32 @@ pub fn render(
             .variant(ToggleVariant::Default)
             .size(Size::Md)
             .is_selected(false)
+            .build(k),
+
+        "toolbar" => Toolbar::new()
+            .key("tile-toolbar")
+            .label("Edit actions")
+            .child(
+                Button::new("Cut")
+                    .key("tile-toolbar-cut")
+                    .variant(Variant::Tertiary)
+                    .size(Size::Sm)
+                    .build(k),
+            )
+            .child(
+                Button::new("Copy")
+                    .key("tile-toolbar-copy")
+                    .variant(Variant::Tertiary)
+                    .size(Size::Sm)
+                    .build(k),
+            )
+            .child(
+                Button::new("Paste")
+                    .key("tile-toolbar-paste")
+                    .variant(Variant::Tertiary)
+                    .size(Size::Sm)
+                    .build(k),
+            )
             .build(k),
 
         _ => return None,
