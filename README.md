@@ -24,12 +24,20 @@ RuneHeroUI `0.17.0` (version-synced with [HeroGPUI](https://github.com/Porabuild
 
 ## Quickstart
 
+Clone `RuneHeroUI` alongside your project (or add it as a git submodule):
+
+```sh
+git clone https://github.com/Porabuild/RuneHeroUI ../RuneHeroUI
+```
+
+> **Note:** `Porabuild/RuneHeroUI` uses Git's SHA-256 object format. `git clone` negotiates SHA-256 automatically, whereas Cargo's built-in `git = "..."` dependency backend does not yet support SHA-256 remotes (failing with `unknown remote object format 'sha256'` or `mismatched algorithms: client sha1; server sha256`).
+
 Add `rune-heroui` and `rune` (matching the pinned revision) to your `Cargo.toml`:
 
 ```toml
 [dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8" }
-rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI" }
+rune-heroui = { path = "../RuneHeroUI" }
 ```
 
 Minimal app using `Card`, `Switch`, `Button`, and `theme::kit`:
