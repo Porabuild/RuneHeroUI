@@ -3,12 +3,23 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.17.1) matching Cargo.toml on the selected ref"
+        required: true
+        type: string
+      dry_run:
+        description: "Validate, run CI, and build 3-OS gallery binaries without tagging or creating a GitHub Release"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -17,23 +28,43 @@ env:
 
 jobs:
   plan:
-    name: Verify tag matches Cargo.toml version
+    name: Verify release metadata and changelog
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      dry_run: ${{ steps.version.outputs.dry_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Validate tag version
+      - name: Validate version, metadata, and changelog notes
         id: version
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            version="${INPUT_VERSION#v}"
+            dry_run="${INPUT_DRY_RUN:-false}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+            test "$GITHUB_REF_NAME" = "v$version"
+            dry_run="false"
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           cargo_version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
-          test "$GITHUB_REF_NAME" = "v$version"
           test "$version" = "$cargo_version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          python3 -m py_compile scripts/release.py
+          python3 scripts/release.py check
+          python3 scripts/release.py notes "$version" > /dev/null
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            echo "dry_run=$dry_run"
+          } >> "$GITHUB_OUTPUT"
 
   ci:
     uses: ./.github/workflows/ci.yml
@@ -102,12 +133,15 @@ jobs:
   # publishes to crates.io.
   github-release:
     name: Create GitHub Release
+    if: ${{ needs.plan.outputs.dry_run != 'true' }}
     needs: [plan, ci, build-gallery]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Download gallery binaries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -119,16 +153,35 @@ jobs:
       - name: Generate SHA256SUMS.txt
         run: (cd release && sha256sum * > ../SHA256SUMS.txt)
 
+      - name: Extract changelog release notes
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: python3 scripts/release.py notes "$VERSION" > RELEASE_NOTES.md
+
       - name: Publish GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: >
-          gh release create "$GITHUB_REF_NAME"
-          release/*
-          SHA256SUMS.txt
-          LICENSE
-          NOTICE
-          --verify-tag
-          --generate-notes
-          --title "$GITHUB_REF_NAME"
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            gh release create "$TAG" \
+              release/* \
+              SHA256SUMS.txt \
+              LICENSE \
+              NOTICE \
+              --verify-tag \
+              --notes-file RELEASE_NOTES.md \
+              --title "$TAG"
+          else
+            gh release create "$TAG" \
+              release/* \
+              SHA256SUMS.txt \
+              LICENSE \
+              NOTICE \
+              --target "$GITHUB_SHA" \
+              --notes-file RELEASE_NOTES.md \
+              --title "$TAG"
+          fi

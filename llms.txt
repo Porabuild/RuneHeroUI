@@ -8,6 +8,8 @@
 - **Crate:** `rune-heroui` (`0.17.0`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
 - **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "30eb8ce4f3965912c540d740fb3c599c7a5e50e8"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
+- **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
+- **Raw llms.txt:** `https://porabuild.com/runeheroui/llms.txt`
 - **API docs (rustdoc):** `https://porabuild.github.io/RuneHeroUI/`
 - **License:** `Apache-2.0 AND ISC AND MIT` (see `LICENSE` and `NOTICE`)
 

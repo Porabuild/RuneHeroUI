@@ -15,31 +15,31 @@ use crate::ui::{page_header, section_card, wrap_row};
 const CRATE_ROWS: [(&str, &str, &str, &str); 5] = [
     (
         "rune-heroui::core",
-        "0.17.0",
+        env!("CARGO_PKG_VERSION"),
         "Pure",
         "Enums, OKLCH math, filter, selection, validation",
     ),
     (
         "rune-heroui::theme",
-        "0.17.0",
+        env!("CARGO_PKG_VERSION"),
         "Tokens",
         "HeroUI v3.2.7 palette, Lucide glyphs, Kit adapter",
     ),
     (
         "rune-heroui::components",
-        "0.17.0",
+        env!("CARGO_PKG_VERSION"),
         "UI",
         "Display, buttons, forms, overlays, colors, dates",
     ),
     (
         "rune-heroui::kit",
-        "0.17.0",
+        env!("CARGO_PKG_VERSION"),
         "Interop",
         "Native rune-kit controls sharing the same Kit",
     ),
     (
         "rune-heroui-gallery",
-        "0.17.0",
+        env!("CARGO_PKG_VERSION"),
         "App",
         "Interactive desktop & headless showcase",
     ),

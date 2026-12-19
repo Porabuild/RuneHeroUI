@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -88,6 +89,11 @@ jobs:
           else
             echo "::notice::Skipping scripts/sync_lucide.py --check (sibling HeroGPUI checkout not present on runner)."
           fi
+
+      - name: Validate release metadata consistency
+        run: |
+          python3 -m py_compile scripts/release.py
+          python3 scripts/release.py check
 
   macos:
     name: macOS (check + lib tests)
