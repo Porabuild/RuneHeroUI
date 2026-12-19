@@ -1,0 +1,23 @@
+{
+  "events": [
+    { "t": 0.15, "type": "tap", "key": "trigger-modal", "hold": 0.10 },
+    { "t": 0.55, "type": "tap", "key": "modal-cancel-btn", "hold": 0.10 },
+    { "t": 0.90, "type": "tap", "key": "trigger-alert-dialog", "hold": 0.10 },
+    { "t": 1.30, "type": "tap", "key": "cancel", "hold": 0.10 },
+    { "t": 1.65, "type": "tap", "key": "trigger-drawer", "hold": 0.10 },
+    { "t": 2.05, "type": "tap", "key": "drawer-close-action", "hold": 0.10 },
+    { "t": 2.40, "type": "tap", "key": "trigger-popover", "hold": 0.10 },
+    { "t": 2.80, "type": "tap", "key": "popover-dismiss-btn", "hold": 0.10 },
+    { "t": 3.10, "type": "tap", "key": "trigger-tooltip", "hold": 0.10 },
+    { "t": 3.55, "type": "tap", "key": "trigger-tooltip", "hold": 0.10 },
+    { "t": 3.85, "type": "tap", "key": "trigger-dropdown", "hold": 0.10 },
+    { "t": 4.25, "type": "tap", "key": "demo-dropdown-item-duplicate", "hold": 0.10 },
+    { "t": 4.45, "type": "scroll", "key": "gallery-scroll", "dx": 0, "dy": -360, "dur": 0.30 },
+    { "t": 4.90, "type": "tap", "key": "demo-select-field", "hold": 0.10 },
+    { "t": 5.30, "type": "tap", "key": "demo-select-option-wasm", "hold": 0.10 },
+    { "t": 5.65, "type": "tap", "key": "toast-push-success", "hold": 0.10 },
+    { "t": 6.00, "type": "key", "name": "k", "cmd": true },
+    { "t": 6.25, "type": "type", "text": "forms", "every": 0.05 },
+    { "t": 6.65, "type": "key", "name": "Escape" }
+  ]
+}

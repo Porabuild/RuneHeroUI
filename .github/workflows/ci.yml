@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci:
+    name: Check, lint, test, docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux runtime libraries for Rune
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mesa-vulkan-drivers \
+            libvulkan1 \
+            libxkbcommon-dev \
+            libwayland-dev
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check feature matrix (core)
+        run: cargo check --no-default-features --features core
+
+      - name: Check feature matrix (theme)
+        run: cargo check --no-default-features --features theme
+
+      - name: Check feature matrix (theme, serde)
+        run: cargo check --no-default-features --features theme,serde
+
+      - name: Clippy (all targets, all features)
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Clippy (components, serde, keys-overlay)
+        run: cargo clippy --all-targets --features components,serde,keys-overlay -- -D warnings
+
+      - name: Test (all targets, all features)
+        run: cargo test --all-targets --all-features
+
+      - name: Doc-tests (all features)
+        run: cargo test --doc --all-features
+
+      - name: Rustdoc (no warnings)
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --no-deps --all-features
+
+      - name: Validate sync_lucide.py and icons.rs
+        run: |
+          python3 -m py_compile scripts/sync_lucide.py
+          if [ -d "../HeroGPUI/crates/herogpui-components/assets/lucide" ]; then
+            python3 scripts/sync_lucide.py --check
+          else
+            echo "::notice::Skipping scripts/sync_lucide.py --check (sibling HeroGPUI checkout not present on runner)."
+          fi

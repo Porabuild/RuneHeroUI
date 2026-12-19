@@ -1,0 +1,12 @@
+{
+  "events": [
+    { "t": 0.15, "type": "move", "key": "state-btn-Rest" },
+    { "t": 0.40, "type": "move", "key": "state-btn-Hover" },
+    { "t": 0.65, "type": "move", "key": "state-switch-Focus" },
+    { "t": 0.95, "type": "tap", "key": "preset-emerald", "hold": 0.14 },
+    { "t": 1.55, "type": "tap", "key": "preset-rose", "hold": 0.14 },
+    { "t": 2.15, "type": "tap", "key": "preset-amber", "hold": 0.14 },
+    { "t": 2.75, "type": "tap", "key": "topbar-theme-toggle", "hold": 0.14 },
+    { "t": 3.40, "type": "tap", "key": "preset-default-blue", "hold": 0.14 }
+  ]
+}

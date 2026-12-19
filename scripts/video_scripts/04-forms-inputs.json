@@ -1,0 +1,19 @@
+{
+  "events": [
+    { "t": 0.20, "type": "tap", "key": "form-input-name", "hold": 0.10 },
+    { "t": 0.38, "type": "type", "text": " Hopper", "every": 0.04 },
+    { "t": 0.80, "type": "tap", "key": "form-input-group", "hold": 0.10 },
+    { "t": 0.98, "type": "type", "text": "-lab", "every": 0.04 },
+    { "t": 1.30, "type": "tap", "key": "form-number-field", "hold": 0.10 },
+    { "t": 1.48, "type": "key", "name": "ArrowUp" },
+    { "t": 1.64, "type": "key", "name": "ArrowUp" },
+    { "t": 1.80, "type": "tap", "key": "form-otp/slot0", "hold": 0.10 },
+    { "t": 1.98, "type": "type", "text": "429816", "every": 0.06 },
+    { "t": 2.55, "type": "tap", "key": "form-cb-terms", "hold": 0.12 },
+    { "t": 2.85, "type": "tap", "key": "form-submit-btn", "hold": 0.14 },
+    { "t": 3.30, "type": "tap", "key": "form-clear-btn", "hold": 0.12 },
+    { "t": 3.55, "type": "scroll", "key": "gallery-scroll", "dx": 0, "dy": -460, "dur": 0.45 },
+    { "t": 4.10, "type": "tap", "key": "form-listbox/item-core", "hold": 0.12 },
+    { "t": 4.45, "type": "tap", "key": "form-listbox/item-components", "hold": 0.12 }
+  ]
+}

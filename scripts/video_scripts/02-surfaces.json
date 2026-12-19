@@ -1,0 +1,10 @@
+{
+  "events": [
+    { "t": 0.90, "type": "scroll", "key": "surfaces-scroll-shadow", "dx": 0, "dy": -220, "dur": 0.50 },
+    { "t": 1.55, "type": "scroll", "key": "surfaces-scroll-shadow", "dx": 0, "dy": 160, "dur": 0.45 },
+    { "t": 2.10, "type": "scroll", "key": "gallery-scroll", "dx": 0, "dy": -460, "dur": 0.45 },
+    { "t": 2.65, "type": "move", "key": "alert-Default" },
+    { "t": 2.85, "type": "tap", "key": "close", "hold": 0.12 },
+    { "t": 3.15, "type": "tap", "key": "surfaces-restore-alerts", "hold": 0.12 }
+  ]
+}

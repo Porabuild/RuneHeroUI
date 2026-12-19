@@ -1,0 +1,486 @@
+//! Gallery state, categories, scenes, and OKLCH accent theme presets.
+
+use rune::TextEdit;
+use rune_heroui::kit;
+use rune_heroui::theme::{Appearance, Theme};
+use rune_heroui::{DrawerSide, IconName, SharedString, ToastItem, ValidationErrors, oklch};
+
+/// Top-level gallery navigation categories.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Category {
+    /// Hero overview card, quick stats, and live interactive preview.
+    #[default]
+    Overview,
+    /// Buttons, button groups, toggle buttons, chips, badges, kbd, and links.
+    Buttons,
+    /// Surfaces, cards, typography, separators, skeletons, spinners, icons, alerts, and avatars.
+    Surfaces,
+    /// Form inputs, toggles, sliders, progress/meter, OTP, number field, validation, and listbox.
+    Forms,
+    /// Tabs, accordion, disclosure, breadcrumbs, pagination, and tag groups.
+    Navigation,
+    /// Modal, alert dialog, drawer, popover, tooltip, hover card, dropdown, select, combobox, toasts, and palette.
+    Overlays,
+    /// Forced interaction and validation states matrix.
+    States,
+    /// Side-by-side native `rune-kit` widgets styled by the exact same HeroUI `Kit`.
+    Interop,
+}
+
+/// Optional focused sub-view so lower page sections render above the fold in headless scenes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SubView {
+    /// Full category page starting at the top.
+    #[default]
+    Default,
+    /// Buttons extras: `Chip`, `Badge`/`BadgeAnchor`, `Kbd`, and `Link`.
+    ButtonsExtras,
+    /// Surfaces extras: `Separator`, `Skeleton`, `Spinner`, `ScrollShadow`, `HeroIcon`, `Alert`, `Avatar`.
+    SurfacesExtras,
+    /// Forms inputs: `Field`, `Input`, `TextArea`, `InputGroup`, `InputOtp`, `NumberField`, `Form`, `ListBox`.
+    FormsInputs,
+    /// Navigation extras: `Breadcrumbs`, `Pagination`, and `TagGroup`.
+    NavigationExtras,
+}
+
+impl Category {
+    /// Every category in sidebar order.
+    pub const ALL: [Category; 8] = [
+        Category::Overview,
+        Category::Buttons,
+        Category::Surfaces,
+        Category::Forms,
+        Category::Navigation,
+        Category::Overlays,
+        Category::States,
+        Category::Interop,
+    ];
+
+    /// Stable scene and key identifier.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Category::Overview => "overview",
+            Category::Buttons => "buttons",
+            Category::Surfaces => "surfaces",
+            Category::Forms => "forms",
+            Category::Navigation => "navigation",
+            Category::Overlays => "overlays",
+            Category::States => "states",
+            Category::Interop => "rune-kit-interop",
+        }
+    }
+
+    /// Sidebar label.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Category::Overview => "Overview",
+            Category::Buttons => "Buttons",
+            Category::Surfaces => "Surfaces",
+            Category::Forms => "Forms",
+            Category::Navigation => "Navigation",
+            Category::Overlays => "Overlays",
+            Category::States => "States",
+            Category::Interop => "rune-kit Interop",
+        }
+    }
+
+    /// Short description displayed in the page header and command palette.
+    pub const fn subtitle(self) -> &'static str {
+        match self {
+            Category::Overview => "HeroUI v3.2.7 components on Rune and rune-kit.",
+            Category::Buttons => "Triggers, groups, toggles, chips, badges, and links.",
+            Category::Surfaces => "Surfaces, cards, type, loaders, icons, alerts, avatars.",
+            Category::Forms => "Fields, toggles, sliders, meters, OTP, and validation.",
+            Category::Navigation => "Tabs, accordions, breadcrumbs, pagination, and tags.",
+            Category::Overlays => "Modals, drawers, popovers, menus, pickers, and toasts.",
+            Category::States => "Forced interaction and validation states.",
+            Category::Interop => "Native rune-kit widgets sharing one HeroUI Kit.",
+        }
+    }
+
+    /// Leading sidebar icon.
+    pub const fn icon(self) -> IconName {
+        match self {
+            Category::Overview => IconName::LayoutDashboard,
+            Category::Buttons => IconName::MousePointer,
+            Category::Surfaces => IconName::Layers,
+            Category::Forms => IconName::SlidersHorizontal,
+            Category::Navigation => IconName::Compass,
+            Category::Overlays => IconName::Maximize2,
+            Category::States => IconName::Eye,
+            Category::Interop => IconName::Puzzle,
+        }
+    }
+}
+
+/// Four custom OKLCH accent theme presets built with [`Theme::builder`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum AccentPreset {
+    /// Stock HeroUI v3.2.7 blue accent.
+    #[default]
+    DefaultBlue,
+    /// Emerald green accent preset.
+    Emerald,
+    /// Rose crimson accent preset.
+    Rose,
+    /// Warm amber accent preset.
+    Amber,
+}
+
+impl AccentPreset {
+    /// Every preset in toolbar display order.
+    pub const ALL: [AccentPreset; 4] = [
+        AccentPreset::DefaultBlue,
+        AccentPreset::Emerald,
+        AccentPreset::Rose,
+        AccentPreset::Amber,
+    ];
+
+    /// Stable identifier.
+    pub const fn id(self) -> &'static str {
+        match self {
+            AccentPreset::DefaultBlue => "default-blue",
+            AccentPreset::Emerald => "emerald",
+            AccentPreset::Rose => "rose",
+            AccentPreset::Amber => "amber",
+        }
+    }
+
+    /// Short display label.
+    pub const fn label(self) -> &'static str {
+        match self {
+            AccentPreset::DefaultBlue => "Default Blue",
+            AccentPreset::Emerald => "Emerald",
+            AccentPreset::Rose => "Rose",
+            AccentPreset::Amber => "Amber",
+        }
+    }
+
+    /// Preview swatch color for the toolbar picker.
+    pub fn swatch(self, dark: bool) -> rune::Color {
+        match (self, dark) {
+            (AccentPreset::DefaultBlue, false) => Theme::light().colors.accent.color,
+            (AccentPreset::DefaultBlue, true) => Theme::dark().colors.accent.color,
+            (AccentPreset::Emerald, false) => oklch(0.52, 0.14, 160.0),
+            (AccentPreset::Emerald, true) => oklch(0.70, 0.17, 162.0),
+            (AccentPreset::Rose, false) => oklch(0.60, 0.22, 12.0),
+            (AccentPreset::Rose, true) => oklch(0.69, 0.20, 12.0),
+            (AccentPreset::Amber, false) => oklch(0.68, 0.17, 70.0),
+            (AccentPreset::Amber, true) => oklch(0.76, 0.16, 75.0),
+        }
+    }
+
+    /// Builds a complete HeroUI [`Theme`] for this preset and appearance.
+    pub fn build_theme(self, dark: bool) -> Theme {
+        let base = if dark { Theme::dark() } else { Theme::light() };
+        if self == AccentPreset::DefaultBlue {
+            return base;
+        }
+        let id = format!("{}-{}", self.id(), if dark { "dark" } else { "light" });
+        Theme::builder(id, base).accent(self.swatch(dark)).build()
+    }
+}
+
+/// Default removable chips shown on the Buttons page.
+pub const DEFAULT_CHIPS: [&str; 4] = ["Rust 1.100", "Rune", "HeroUI v3", "OKLCH"];
+
+/// Default removable tags shown on the Navigation page.
+pub const DEFAULT_TAGS: [&str; 5] = ["Design", "Rust", "Desktop", "A11y", "Themes"];
+
+/// Complete interactive application state for the RuneHeroUI Gallery.
+pub struct GalleryState {
+    // Shell & theming
+    pub category: Category,
+    pub subview: SubView,
+    pub tile: Option<&'static str>,
+    /// `None` follows `cx.system_dark()` so `--theme light|dark` works automatically.
+    pub appearance: Option<Appearance>,
+    pub accent: AccentPreset,
+
+    // Overview
+    pub overview_notifications: bool,
+    pub overview_clicks: usize,
+    pub overview_alert_visible: bool,
+
+    // Buttons
+    pub btn_presses: usize,
+    pub btn_toggle_bold: bool,
+    pub btn_toggle_italic: bool,
+    pub btn_toggle_pin: bool,
+    pub btn_pending: bool,
+    pub btn_chips: Vec<&'static str>,
+    pub btn_last_action: String,
+
+    // Surfaces
+    pub surfaces_alert_open: [bool; 5],
+
+    // Forms
+    pub form_switch_on: bool,
+    pub form_switch_beta: bool,
+    pub form_cb_terms: bool,
+    pub form_cb_newsletter: bool,
+    pub form_cb_group: [bool; 3],
+    pub form_radio_plan: &'static str,
+    pub form_slider: f32,
+    pub form_name: TextEdit,
+    pub form_email: TextEdit,
+    pub form_bio: TextEdit,
+    pub form_domain: TextEdit,
+    pub form_otp: String,
+    pub form_otp_done: bool,
+    pub form_qty: kit::NumberFieldState,
+    pub form_list_selected: Vec<SharedString>,
+    pub form_submitted: bool,
+    pub form_errors: Option<ValidationErrors>,
+
+    // Navigation
+    pub nav_tab_primary: String,
+    pub nav_tab_secondary: String,
+    pub nav_accordion_open: Vec<String>,
+    pub nav_disclosure_open: bool,
+    pub nav_breadcrumb: String,
+    pub nav_page: usize,
+    pub nav_tags: Vec<&'static str>,
+    pub nav_selected_tags: Vec<String>,
+
+    // Overlays
+    pub modal_open: bool,
+    pub alert_dialog_open: bool,
+    pub drawer_open: bool,
+    pub drawer_side: DrawerSide,
+    pub popover_open: bool,
+    pub tooltip_open: bool,
+    pub hover_card_open: bool,
+    pub dropdown_open: bool,
+    pub dropdown_last: String,
+    pub dropdown_wrap: bool,
+    pub select_open: bool,
+    pub select_value: Option<String>,
+    pub combobox_open: bool,
+    pub combobox_query: TextEdit,
+    pub combobox_value: Option<String>,
+    pub toasts: Vec<ToastItem>,
+    pub next_toast_id: usize,
+    pub command_palette_open: bool,
+    pub command_query: TextEdit,
+    pub overlay_last_event: String,
+
+    // rune-kit interop
+    pub interop_table: kit::TableState,
+    pub interop_files: kit::TreeModel<kit::FileNode<()>>,
+    pub interop_selected_file: String,
+    pub interop_switch: bool,
+    pub interop_callout_open: bool,
+
+    // States matrix
+    pub state_input_edit: TextEdit,
+    pub state_group_edit: TextEdit,
+    pub state_slider: f32,
+}
+
+impl GalleryState {
+    /// Creates the default gallery state with `appearance: None` (follows system theme).
+    pub fn new() -> Self {
+        let mut interop_table = kit::TableState::new()
+            .key("interop-crates-table")
+            .multi_select(false);
+        interop_table.select("crate-0");
+
+        let paths = [
+            "Cargo.toml",
+            "src/core/color.rs",
+            "src/core/enums.rs",
+            "src/theme/kit_adapter.rs",
+            "src/theme/builder.rs",
+            "src/components/display/card.rs",
+            "src/components/buttons/button.rs",
+            "src/components/forms/form.rs",
+            "src/components/overlays/modal.rs",
+            "src/lib.rs",
+            "gallery/main.rs",
+        ];
+        let mut interop_files = kit::FileTree::new()
+            .key("interop-file-tree")
+            .compact_folders(false)
+            .build(paths.map(|p| (p, ())));
+        interop_files.expand_to("src/theme/kit_adapter.rs");
+        interop_files.select("src/theme/kit_adapter.rs");
+
+        Self {
+            category: Category::Overview,
+            subview: SubView::Default,
+            tile: None,
+            appearance: None,
+            accent: AccentPreset::DefaultBlue,
+
+            overview_notifications: true,
+            overview_clicks: 0,
+            overview_alert_visible: true,
+
+            btn_presses: 0,
+            btn_toggle_bold: true,
+            btn_toggle_italic: false,
+            btn_toggle_pin: false,
+            btn_pending: false,
+            btn_chips: DEFAULT_CHIPS.to_vec(),
+            btn_last_action: "No action triggered yet".to_owned(),
+
+            surfaces_alert_open: [true; 5],
+
+            form_switch_on: true,
+            form_switch_beta: false,
+            form_cb_terms: true,
+            form_cb_newsletter: false,
+            form_cb_group: [true, false, true],
+            form_radio_plan: "pro",
+            form_slider: 64.0,
+            form_name: TextEdit::new("Ada Lovelace"),
+            form_email: TextEdit::new("ada@example.com"),
+            form_bio: TextEdit::new("Exploring hybrid HeroUI v3 components rendered by Rune."),
+            form_domain: TextEdit::new("runeheroui"),
+            form_otp: "42".to_owned(),
+            form_otp_done: false,
+            form_qty: kit::NumberFieldState::new(Some(3.0)),
+            form_list_selected: vec![SharedString::from("theme")],
+            form_submitted: false,
+            form_errors: None,
+
+            nav_tab_primary: "overview".to_owned(),
+            nav_tab_secondary: "tokens".to_owned(),
+            nav_accordion_open: vec!["what".to_owned()],
+            nav_disclosure_open: true,
+            nav_breadcrumb: "components".to_owned(),
+            nav_page: 3,
+            nav_tags: DEFAULT_TAGS.to_vec(),
+            nav_selected_tags: vec!["Rust".to_owned(), "Themes".to_owned()],
+
+            modal_open: false,
+            alert_dialog_open: false,
+            drawer_open: false,
+            drawer_side: DrawerSide::Right,
+            popover_open: false,
+            tooltip_open: false,
+            hover_card_open: false,
+            dropdown_open: false,
+            dropdown_last: "None".to_owned(),
+            dropdown_wrap: true,
+            select_open: false,
+            select_value: Some("rust".to_owned()),
+            combobox_open: false,
+            combobox_query: TextEdit::new(""),
+            combobox_value: Some("emerald".to_owned()),
+            toasts: Vec::new(),
+            next_toast_id: 1,
+            command_palette_open: false,
+            command_query: TextEdit::new(""),
+            overlay_last_event: "Open any overlay trigger to test layer rendering".to_owned(),
+
+            interop_table,
+            interop_files,
+            interop_selected_file: "src/theme/kit_adapter.rs".to_owned(),
+            interop_switch: true,
+            interop_callout_open: true,
+
+            state_input_edit: TextEdit::new("Hello"),
+            state_group_edit: TextEdit::new("ada"),
+            state_slider: 62.0,
+        }
+    }
+
+    /// Resolves whether dark mode is active, respecting `--theme` when `appearance` is `None`.
+    pub fn is_dark(&self, system_dark: bool) -> bool {
+        match self.appearance {
+            Some(a) => a.is_dark(),
+            None => system_dark,
+        }
+    }
+
+    /// Explicitly flips the appearance opposite to the currently resolved theme.
+    pub fn toggle_appearance(&mut self, currently_dark: bool) {
+        self.appearance = Some(if currently_dark {
+            Appearance::Light
+        } else {
+            Appearance::Dark
+        });
+    }
+
+    /// Pushes a notification toast into the region.
+    pub fn push_toast(&mut self, title: &str, description: &str, color: rune_heroui::Color) {
+        let id = format!("toast-{}", self.next_toast_id);
+        self.next_toast_id += 1;
+        let item = ToastItem::new(id, title)
+            .description(description)
+            .color(color)
+            .action_label("Undo");
+        self.toasts.push(item);
+        if self.toasts.len() > 4 {
+            self.toasts.remove(0);
+        }
+        self.overlay_last_event = format!("Toast pushed: {title}");
+    }
+
+    /// Removes a toast by identifier.
+    pub fn dismiss_toast(&mut self, id: &str) {
+        self.toasts.retain(|t| t.id() != id);
+    }
+
+    /// Validates the demo form on the Forms page.
+    pub fn validate_and_submit_form(&mut self) {
+        let mut errors = ValidationErrors::new();
+        if self.form_name.text.trim().is_empty() {
+            errors = errors.set("name", "Display name is required.");
+        }
+        let email = self.form_email.text.trim();
+        if email.is_empty() || !email.contains('@') {
+            errors = errors.set("email", "Enter a valid email address containing '@'.");
+        }
+        if !self.form_cb_terms {
+            errors = errors.set("terms", "Accept the workspace terms before continuing.");
+        }
+        if errors.is_empty() {
+            self.form_errors = None;
+            self.form_submitted = true;
+        } else {
+            self.form_errors = Some(errors);
+            self.form_submitted = false;
+        }
+    }
+
+    /// Pre-populates representative toasts for the `toast-open` scene.
+    pub fn seed_demo_toasts(&mut self) {
+        self.toasts.clear();
+        self.push_toast(
+            "Snapshot captured",
+            "Rendered cleanly in 1200×900 headless mode.",
+            rune_heroui::Color::Success,
+        );
+        self.push_toast(
+            "Theme contrast check",
+            "Verified OKLCH accent foreground parity.",
+            rune_heroui::Color::Warning,
+        );
+    }
+
+    /// Resets scene-critical overlay, subview, and tile flags before switching scenes.
+    pub fn clear_overlays(&mut self) {
+        self.subview = SubView::Default;
+        self.tile = None;
+        self.modal_open = false;
+        self.alert_dialog_open = false;
+        self.drawer_open = false;
+        self.popover_open = false;
+        self.tooltip_open = false;
+        self.hover_card_open = false;
+        self.dropdown_open = false;
+        self.select_open = false;
+        self.combobox_open = false;
+        self.command_palette_open = false;
+        self.toasts.clear();
+    }
+}
+
+impl Default for GalleryState {
+    fn default() -> Self {
+        Self::new()
+    }
+}

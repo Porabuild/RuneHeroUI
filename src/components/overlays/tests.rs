@@ -1,0 +1,850 @@
+//! Headless runtime behavior tests for all HeroUI v3 overlay components.
+
+use crate::core::{Backdrop, Color, FieldVariant, Filter, Placement, Sensitivity, Size};
+use crate::theme::{IconName, Theme, kit};
+use rune::{El, Env, Key, KeyEvent, Mods, Runtime, TextEdit, col, el, text};
+use rune_kit::root;
+
+use super::*;
+
+fn settle<S: 'static>(rt: &mut Runtime<S>) {
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(1.0 / 60.0);
+}
+
+fn find_el<S: 'static>(rt: &Runtime<S>, key: &str) -> Option<rune::ElementInfo> {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key))
+}
+
+fn click_key<S: 'static>(rt: &mut Runtime<S>, key: &str) {
+    let (x, y) = rt
+        .find(key)
+        .unwrap_or_else(|| panic!("element `{key}` not found"));
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    settle(rt);
+}
+
+fn press_key<S: 'static>(rt: &mut Runtime<S>, key: Key) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods::default(),
+    });
+    settle(rt);
+}
+
+#[test]
+fn modal_open_close_backdrop_and_escape() {
+    struct App {
+        open: bool,
+        dismissible: bool,
+        backdrop: Backdrop,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let trigger = Modal::new("m")
+            .open(s.open)
+            .size(ModalSize::Sm)
+            .backdrop(s.backdrop)
+            .dismissible(s.dismissible)
+            .title("Edit profile")
+            .description("Update your display details.")
+            .child(text("Modal body copy"))
+            .trigger(el().key("open-btn").size(80.0, 32.0))
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(col().w_full().h_full().child(trigger), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            dismissible: true,
+            backdrop: Backdrop::Blur,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    let dialog = find_el(&rt, "m-dialog").expect("modal dialog");
+    assert_eq!(dialog.role, "dialog");
+    assert!(dialog.target[2] <= 384.5);
+    assert!(find_el(&rt, "m-scrim").is_some());
+    let close_el = find_el(&rt, "close").expect("close pill");
+    assert_eq!(close_el.fill, Theme::light().colors.default.color);
+    assert!((close_el.target[2] - 24.0).abs() < 0.5);
+    assert!((close_el.target[3] - 24.0).abs() < 0.5);
+    let light_default = Theme::light().colors.default;
+    assert_ne!(
+        crate::core::mix_oklab(light_default.color, light_default.foreground, 0.10),
+        light_default.hover(),
+        "close_button_el pressed tone must differ from hover"
+    );
+
+    // Close button dismisses.
+    click_key(&mut rt, "close");
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+    assert!(find_el(&rt, "m-dialog").is_none());
+
+    // Outside click on scrim dismisses.
+    rt.update(|s, _| {
+        s.open = true;
+        s.backdrop = Backdrop::Opaque;
+    });
+    settle(&mut rt);
+    rt.pointer_down(10.0, 10.0);
+    rt.pointer_up(10.0, 10.0);
+    settle(&mut rt);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+
+    // Escape dismisses.
+    rt.update(|s, _| {
+        s.open = true;
+        s.backdrop = Backdrop::Transparent;
+    });
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 3);
+
+    // Non-dismissible blocks scrim click and Escape.
+    rt.update(|s, _| {
+        s.open = true;
+        s.dismissible = false;
+    });
+    settle(&mut rt);
+    rt.pointer_down(10.0, 10.0);
+    rt.pointer_up(10.0, 10.0);
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(rt.state.open);
+    assert_eq!(rt.state.closes, 3);
+
+    for sz in ModalSize::ALL {
+        assert!(!sz.label().is_empty());
+    }
+    assert_eq!(ModalSize::Full.max_width(), None);
+}
+
+#[test]
+fn alert_dialog_confirm_cancel_and_outside_block() {
+    struct App {
+        open: bool,
+        confirmed: usize,
+        cancelled: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        AlertDialog::new("del")
+            .open(s.open)
+            .color(Color::Danger)
+            .title("Delete item?")
+            .description("This cannot be undone.")
+            .cancel_label("Keep")
+            .confirm_label("Delete")
+            .on_cancel(|a: &mut App| {
+                a.open = false;
+                a.cancelled += 1;
+            })
+            .on_confirm(|a: &mut App| {
+                a.open = false;
+                a.confirmed += 1;
+            })
+            .build(k, &mut layer);
+        root(col().w_full().h_full(), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            confirmed: 0,
+            cancelled: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    let dialog = find_el(&rt, "del-dialog").expect("alert dialog");
+    assert_eq!(dialog.role, "alertdialog");
+    assert!(find_el(&rt, "status-icon").is_some());
+    assert!(
+        find_el(&rt, "del-scrim").expect("scrim").backdrop_blur > 0.0,
+        "AlertDialog defaults to Backdrop::Blur"
+    );
+
+    // Outside click must NOT dismiss AlertDialog by default.
+    rt.pointer_down(10.0, 10.0);
+    rt.pointer_up(10.0, 10.0);
+    settle(&mut rt);
+    assert!(rt.state.open);
+    assert_eq!(rt.state.cancelled, 0);
+
+    // Cancel fires on_cancel.
+    click_key(&mut rt, "cancel");
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.cancelled, 1);
+
+    // Reopen and Escape cancels.
+    rt.update(|s, _| s.open = true);
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.cancelled, 2);
+
+    // Reopen and Confirm fires on_confirm.
+    rt.update(|s, _| s.open = true);
+    settle(&mut rt);
+    click_key(&mut rt, "confirm");
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.confirmed, 1);
+}
+
+#[test]
+fn drawer_all_sides_and_dismiss() {
+    struct App {
+        open: bool,
+        side: DrawerSide,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(true);
+        let mut layer = Vec::new();
+        Drawer::new("dr")
+            .open(s.open)
+            .side(s.side)
+            .backdrop(Backdrop::Blur)
+            .title("Inspector")
+            .child(text("Drawer contents"))
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(col().w_full().h_full(), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            side: DrawerSide::Right,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(true, 1.0),
+    );
+    settle(&mut rt);
+
+    for side in DrawerSide::ALL {
+        assert!(!side.label().is_empty());
+        rt.update(|s, _| {
+            s.open = true;
+            s.side = side;
+        });
+        settle(&mut rt);
+        let panel = find_el(&rt, "dr-drawer").expect("drawer panel");
+        assert_eq!(panel.role, "dialog");
+        let has_grabber = find_el(&rt, "grabber").is_some();
+        assert_eq!(
+            has_grabber,
+            matches!(side, DrawerSide::Top | DrawerSide::Bottom)
+        );
+    }
+
+    click_key(&mut rt, "close");
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    rt.update(|s, _| {
+        s.open = true;
+        s.side = DrawerSide::Left;
+    });
+    settle(&mut rt);
+    rt.pointer_down(780.0, 300.0);
+    rt.pointer_up(780.0, 300.0);
+    settle(&mut rt);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}
+
+#[test]
+fn popover_tooltip_and_hover_card() {
+    struct App {
+        pop_open: bool,
+        tip_open: bool,
+        hc_open: bool,
+        pop_closes: usize,
+        tip_escapes: usize,
+        hc_escapes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let p = Popover::new("pop")
+            .trigger(el().key("pop-btn").size(80.0, 32.0))
+            .title("Details")
+            .description("Extra context")
+            .placement(Placement::BottomStart)
+            .arrow(true)
+            .open(s.pop_open)
+            .child(text("Popover body"))
+            .on_close(|a: &mut App| {
+                a.pop_open = false;
+                a.pop_closes += 1;
+            })
+            .build(k, &mut layer);
+        let t = Tooltip::new("tip")
+            .trigger(el().key("tip-btn").size(80.0, 32.0))
+            .label("Save changes")
+            .placement(Placement::Top)
+            .open(s.tip_open)
+            .on_escape(|a: &mut App, _| {
+                a.tip_open = false;
+                a.tip_escapes += 1;
+            })
+            .build(k, &mut layer);
+        let h = HoverCard::new("hc")
+            .trigger(el().key("hc-btn").size(80.0, 32.0))
+            .label("Profile preview")
+            .placement(Placement::RightTop)
+            .open(s.hc_open)
+            .child(text("Card content"))
+            .on_escape(|a: &mut App, _| {
+                a.hc_open = false;
+                a.hc_escapes += 1;
+            })
+            .build(k, &mut layer);
+        root(
+            col().w_full().h_full().gap(20.0).child(p).child(t).child(h),
+            layer,
+        )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            pop_open: false,
+            tip_open: true,
+            hc_open: false,
+            pop_closes: 0,
+            tip_escapes: 0,
+            hc_escapes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    let theme = Theme::light();
+    let tip = find_el(&rt, "tip-tooltip").expect("tooltip mounted");
+    assert_eq!(tip.fill, theme.colors.background_inverse());
+    assert!(find_el(&rt, "hc-card").is_none());
+    assert!(find_el(&rt, "pop-content").is_none());
+
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.tip_open);
+    assert_eq!(rt.state.tip_escapes, 1);
+
+    rt.update(|s, _| s.hc_open = true);
+    settle(&mut rt);
+    assert!(find_el(&rt, "hc-card").is_some());
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.hc_open);
+    assert_eq!(rt.state.hc_escapes, 1);
+
+    rt.update(|s, _| s.pop_open = true);
+    settle(&mut rt);
+    let pop_el = find_el(&rt, "pop-content").expect("pop-content");
+    assert!(
+        (pop_el.radius - 24.0).abs() < 0.5,
+        "Popover default radius should be 24pt, got {}",
+        pop_el.radius
+    );
+    let header_el = find_el(&rt, "header").expect("popover header");
+    assert!(
+        ((header_el.target[0] - pop_el.target[0]) - 0.0).abs() < 0.5
+            && ((header_el.target[1] - pop_el.target[1]) - 0.0).abs() < 0.5,
+        "header sits at top of popover"
+    );
+    let pop_title = find_el(&rt, "title").expect("popover title");
+    assert!(
+        ((pop_title.target[0] - pop_el.target[0]) - 16.0).abs() < 1.0,
+        "Popover default padding should be 16pt, got {}",
+        pop_title.target[0] - pop_el.target[0]
+    );
+    let pop_close = find_el(&rt, "close").expect("popover close pill");
+    assert_eq!(pop_close.fill, theme.colors.default.color);
+    assert!((pop_close.target[2] - 24.0).abs() < 0.5);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.pop_open);
+    assert_eq!(rt.state.pop_closes, 1);
+}
+
+#[test]
+fn tooltip_show_arrow_mounts_decorative_pointer() {
+    struct App {
+        open: bool,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let tip = Tooltip::new("at")
+            .trigger(el().key("at-btn").size(80.0, 32.0))
+            .label("With arrow")
+            .placement(Placement::Bottom)
+            .show_arrow(true)
+            .open(s.open)
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(40.0).child(tip), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App { open: true },
+        view,
+        (400.0, 300.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    assert!(find_el(&rt, "at-tooltip").is_some());
+    assert!(find_el(&rt, "arrow").is_some());
+}
+
+#[test]
+fn dropdown_custom_trigger_wires_on_toggle() {
+    struct App {
+        open: bool,
+        last_action: Option<String>,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let trigger = crate::components::Button::new("Open custom")
+            .key("custom-btn")
+            .build(k);
+        let dd = Dropdown::new("cdd")
+            .label("Custom menu")
+            .trigger(trigger)
+            .open(s.open)
+            .item(DropdownItem::new("dup", "Duplicate"))
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| a.open = false)
+            .on_action(|a: &mut App, id| a.last_action = Some(id.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(dd), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            last_action: None,
+        },
+        view,
+        (600.0, 400.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "custom-btn");
+    assert!(
+        rt.state.open,
+        "custom trigger must invoke Dropdown::on_toggle"
+    );
+    assert!(find_el(&rt, "cdd-content").is_some());
+
+    click_key(&mut rt, "cdd-item-dup");
+    assert_eq!(rt.state.last_action.as_deref(), Some("dup"));
+    assert!(!rt.state.open);
+}
+
+#[test]
+fn dropdown_section_actions_and_disabled() {
+    struct App {
+        open: bool,
+        last_action: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let dd = Dropdown::new("dd")
+            .label("File")
+            .open(s.open)
+            .section(
+                DropdownSection::new([
+                    DropdownItem::new("copy", "Copy")
+                        .icon(IconName::Copy)
+                        .shortcut("⌘C"),
+                    DropdownItem::new("locked", "Locked").disabled(true),
+                ])
+                .title("Edit"),
+            )
+            .section(DropdownSection::new([DropdownItem::new(
+                "delete", "Delete",
+            )
+            .icon(IconName::Trash2)
+            .danger(true)]))
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_action(|a: &mut App, id| a.last_action = Some(id.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(dd), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            last_action: None,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    // Trigger toggles menu open.
+    click_key(&mut rt, "dd-button");
+    assert!(rt.state.open);
+    assert_eq!(find_el(&rt, "dd-content").expect("menu").role, "menu");
+
+    // Disabled item does not fire action.
+    click_key(&mut rt, "dd-item-locked");
+    assert_eq!(rt.state.last_action, None);
+    assert!(rt.state.open);
+
+    // Destructive item fires action and closes menu.
+    click_key(&mut rt, "dd-item-delete");
+    assert_eq!(rt.state.last_action.as_deref(), Some("delete"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+}
+
+#[test]
+fn select_pick_and_validation() {
+    struct App {
+        open: bool,
+        selected: Option<String>,
+        invalid: bool,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let sel = Select::new("fruit")
+            .label("Fruit")
+            .placeholder("Choose fruit")
+            .error_message("Required")
+            .invalid(s.invalid)
+            .is_required(true)
+            .variant(FieldVariant::Secondary)
+            .size(Size::Lg)
+            .full_width(true)
+            .open(s.open)
+            .selected(s.selected.as_deref())
+            .options([
+                SelectOption::new("apple", "Apple").icon(IconName::Star),
+                SelectOption::new("mango", "Mango"),
+                SelectOption::new("durian", "Durian").disabled(true),
+            ])
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_select(|a: &mut App, val| a.selected = Some(val.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(sel), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            selected: None,
+            invalid: true,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    assert!(find_el(&rt, "required").is_some(), "is_required renders *");
+    click_key(&mut rt, "fruit-field");
+    assert!(rt.state.open);
+    let trig_w = find_el(&rt, "fruit-field").expect("field").target[2];
+    let list_el = find_el(&rt, "fruit-content").expect("listbox");
+    assert!(
+        trig_w > 500.0,
+        "expected wide full_width trigger (>500pt), got {trig_w}"
+    );
+    assert_eq!(list_el.role, "listbox");
+    assert!(
+        (list_el.target[2] - trig_w).abs() < 1.0,
+        "popup width {} must match trigger width {}",
+        list_el.target[2],
+        trig_w
+    );
+
+    click_key(&mut rt, "fruit-option-durian");
+    assert_eq!(rt.state.selected, None);
+    assert!(rt.state.open);
+
+    click_key(&mut rt, "fruit-option-mango");
+    assert_eq!(rt.state.selected.as_deref(), Some("mango"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+}
+
+#[test]
+fn combo_box_filters_with_ecma402_and_selects() {
+    struct App {
+        open: bool,
+        query: TextEdit,
+        selected: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let cb = ComboBox::new("drink", &s.query)
+            .label("Beverage")
+            .open(s.open)
+            .selected(s.selected.as_deref())
+            .variant(FieldVariant::Primary)
+            .size(Size::Md)
+            .sensitivity(Sensitivity::Base)
+            .options([
+                ComboBoxOption::new("cafe", "Café Latte"),
+                ComboBoxOption::new("tea", "Green Tea"),
+            ])
+            .on_edit(|a: &mut App| &mut a.query)
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_select(|a: &mut App, val| a.selected = Some(val.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(cb), layer)
+    }
+
+    let filter = Filter::new(Sensitivity::Base);
+    assert!(ComboBoxOption::new("cafe", "Café Latte").matches(&filter, "cafe"));
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            query: TextEdit::new("cafe"),
+            selected: None,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    assert!(find_el(&rt, "drink-option-cafe").is_some());
+    assert!(find_el(&rt, "drink-option-tea").is_none());
+    let field_x = find_el(&rt, "drink-field").expect("drink-field").target[0];
+    let input_x = find_el(&rt, "drink-input").expect("drink-input").target[0];
+    assert!(
+        (input_x - field_x) <= 13.5,
+        "ComboBox should not render a leading search icon by default (inset={})",
+        input_x - field_x
+    );
+
+    // Clicking the input keeps the combo box open.
+    click_key(&mut rt, "drink-input");
+    assert!(rt.state.open);
+
+    // Selecting matched option updates selection and closes.
+    click_key(&mut rt, "drink-option-cafe");
+    assert_eq!(rt.state.selected.as_deref(), Some("cafe"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    // Empty state when nothing matches.
+    rt.update(|s, _| {
+        s.open = true;
+        s.query.text = "zzzz".to_owned();
+    });
+    settle(&mut rt);
+    assert!(find_el(&rt, "drink-empty").is_some());
+
+    // Clicking outside dismisses via passive observer.
+    rt.pointer_down(750.0, 550.0);
+    rt.pointer_up(750.0, 550.0);
+    settle(&mut rt);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}
+
+#[test]
+fn toast_region_renders_actions_dismiss_and_placements() {
+    struct App {
+        placement: ToastPlacement,
+        items: Vec<ToastItem>,
+        acted: Vec<String>,
+        dismissed: Vec<String>,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        ToastRegion::new()
+            .placement(s.placement)
+            .items(s.items.clone())
+            .on_action(|a: &mut App, id| a.acted.push(id.to_owned()))
+            .on_dismiss(|a: &mut App, id| a.dismissed.push(id.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full(), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            placement: ToastPlacement::BottomEnd,
+            items: vec![
+                ToastItem::new("ok", "Saved")
+                    .description("All changes stored.")
+                    .color(Color::Success)
+                    .action_label("Undo"),
+                ToastItem::new("err", "Failed").color(Color::Danger),
+            ],
+            acted: Vec::new(),
+            dismissed: Vec::new(),
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    let ok_toast = find_el(&rt, "ok").expect("success toast");
+    assert_eq!(ok_toast.role, "status");
+    assert!((ok_toast.target[2] - 368.0).abs() < 0.5);
+    assert_eq!(find_el(&rt, "err").expect("danger toast").role, "alert");
+
+    click_key(&mut rt, "ok-action");
+    assert_eq!(rt.state.acted, vec!["ok".to_owned()]);
+
+    click_key(&mut rt, "err-dismiss");
+    assert_eq!(rt.state.dismissed, vec!["err".to_owned()]);
+
+    for p in ToastPlacement::ALL {
+        assert!(!p.label().is_empty());
+        rt.update(|s, _| s.placement = p);
+        settle(&mut rt);
+        assert!(find_el(&rt, "toast-region").is_some());
+    }
+
+    rt.update(|s, _| s.items.clear());
+    settle(&mut rt);
+    assert!(find_el(&rt, "toast-region").is_none());
+}
+
+#[test]
+fn command_palette_filters_groups_and_executes() {
+    struct App {
+        open: bool,
+        query: TextEdit,
+        ran: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(true);
+        let mut layer = Vec::new();
+        CommandPalette::new("cmd", &s.query)
+            .open(s.open)
+            .backdrop(Backdrop::Blur)
+            .group(CommandGroup::new(
+                "Navigation",
+                [
+                    CommandItem::new("settings", "Open Settings")
+                        .icon(IconName::Settings)
+                        .shortcut("⌘,")
+                        .keywords(["preferences", "config"]),
+                    CommandItem::new("disabled-cmd", "Locked Action").disabled(true),
+                ],
+            ))
+            .group(CommandGroup::new(
+                "Actions",
+                [CommandItem::new("copy", "Copy Link").icon(IconName::Copy)],
+            ))
+            .on_edit(|a: &mut App| &mut a.query)
+            .on_select(|a: &mut App, id| a.ran = Some(id.to_owned()))
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(col().w_full().h_full(), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            query: TextEdit::new("pref"),
+            ran: None,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(true, 1.0),
+    );
+    settle(&mut rt);
+
+    // Matches via keyword, and first enabled match is highlighted by default.
+    let active = find_el(&rt, "cmd-item-settings").expect("active command");
+    assert_eq!(active.fill, Theme::dark().colors.default.color);
+    assert!(find_el(&rt, "cmd-item-copy").is_none());
+
+    click_key(&mut rt, "cmd-item-settings");
+    assert_eq!(rt.state.ran.as_deref(), Some("settings"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    // Empty state for unmatched query.
+    rt.update(|s, _| {
+        s.open = true;
+        s.query.text = "no-such-command".to_owned();
+    });
+    settle(&mut rt);
+    assert!(find_el(&rt, "cmd-empty").is_some());
+
+    // Esc chip closes palette.
+    click_key(&mut rt, "cmd-esc");
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}

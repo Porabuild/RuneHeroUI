@@ -1,0 +1,161 @@
+//! Parity tile renderers for the 9 display components vs HeroGPUI's `.shots/*-tile*-v3.png`.
+
+use rune::{El, TextStyle, col, row, text};
+use rune_heroui::kit::Kit;
+use rune_heroui::{
+    Alert, AlertStatus, Avatar, AvatarSize, Card, CardDescription, CardFooter, CardHeader,
+    CardTitle, Color, HeroIcon, IconName, Link, Prominence, ScrollShadow, ScrollShadowVisibility,
+    Separator, Size, Skeleton, Spinner, SpinnerSize, Surface, Text, TextSize,
+};
+
+use crate::state::GalleryState;
+
+/// Renders one display parity tile (`624×361` centered stage supplied by caller).
+pub fn render(
+    slug: &str,
+    s: &GalleryState,
+    k: &Kit,
+    dark: bool,
+    _layer: &mut Vec<El>,
+) -> Option<El> {
+    let theme = s.accent.build_theme(dark);
+    let el = match slug {
+        "alert" => col().w(560.0).child(
+            Alert::new("New features available")
+                .key("tile-alert")
+                .status(AlertStatus::Default)
+                .radius(24.0)
+                .description(
+                    "Check out our latest updates including dark mode support and improved accessibility features.",
+                )
+                .build(k),
+        ),
+        "avatar" => Avatar::new()
+            .key("tile-avatar")
+            .name("Jane Doe")
+            .size(AvatarSize::Md)
+            .build(k),
+        "card" => Card::new()
+            .key("tile-card")
+            .w(400.0)
+            .radius(24.0)
+            .child(
+                HeroIcon::new(IconName::Key)
+                    .size_px(24.0)
+                    .role_color(Color::Accent)
+                    .build(k),
+            )
+            .child(
+                CardHeader::new()
+                    .child(CardTitle::new("Become an Acme Creator!").build(k))
+                    .child(
+                        CardDescription::new(
+                            "Visit the Acme Creator Hub to sign up today and start earning credits from your fans and followers.",
+                        )
+                        .build(k),
+                    )
+                    .build(k),
+            )
+            .footer(
+                CardFooter::new()
+                    .child(
+                        Link::new("Creator Hub")
+                            .href("https://heroui.com")
+                            .is_external(true)
+                            .color(Color::Default)
+                            .size(Size::Md)
+                            .build(k),
+                    )
+                    .build(k),
+            )
+            .build(k),
+        "scrollshadow" => {
+            let rows = (1..=14).map(|i| {
+                row().w_full().h(40.0).justify_center().items_start().child(
+                    text(format!("Row {i} of fourteen"))
+                        .font(TextStyle::new(14.0, 400.0).lh(20.0))
+                        .color(theme.colors.foreground),
+                )
+            });
+            ScrollShadow::new()
+                .key("tile-scrollshadow")
+                .w(140.0)
+                .h(168.0)
+                .gap(0.0)
+                .padding(0.0)
+                .size(24.0)
+                .visibility(ScrollShadowVisibility::Auto)
+                .children(rows)
+                .build(k)
+        }
+        "separator" => col()
+            .key("tile-separator")
+            .gap(12.0)
+            .child(
+                text("Above")
+                    .font(TextStyle::new(14.0, 400.0).lh(20.0))
+                    .color(theme.colors.foreground),
+            )
+            .child(Separator::new().build(k))
+            .child(
+                text("Below")
+                    .font(TextStyle::new(14.0, 400.0).lh(20.0))
+                    .color(theme.colors.foreground),
+            ),
+        "skeleton" => col()
+            .key("tile-skeleton")
+            .w(250.0)
+            .items_start()
+            .gap(20.0)
+            .child(Skeleton::new().size(218.0, 128.0).radius(8.0).build(k))
+            .child(
+                col()
+                    .items_start()
+                    .gap(12.0)
+                    .child(
+                        Skeleton::new()
+                            .size(218.0 * 0.6, 12.0)
+                            .radius(8.0)
+                            .build(k),
+                    )
+                    .child(
+                        Skeleton::new()
+                            .size(218.0 * 0.8, 12.0)
+                            .radius(8.0)
+                            .build(k),
+                    )
+                    .child(
+                        Skeleton::new()
+                            .size(218.0 * 0.4, 12.0)
+                            .radius(8.0)
+                            .build(k),
+                    ),
+            ),
+        "spinner" => Spinner::new()
+            .key("tile-spinner")
+            .size(SpinnerSize::Md)
+            .color(Color::Accent)
+            .build(k),
+        "surface" => Surface::new()
+            .key("tile-surface")
+            .variant(Prominence::Default)
+            .padding(24.0)
+            .radius(0.0)
+            .elevated(false)
+            .child(
+                text("A surface groups related content.")
+                    .font(TextStyle::new(14.0, 400.0).lh(20.0))
+                    .color(theme.colors.foreground),
+            )
+            .build(k),
+        "typography" => Text::new(
+            "Typography sets the size, weight and line height of a run of text.",
+        )
+        .key("tile-typography")
+        .size(TextSize::Base)
+        .wrap(false)
+        .build(k),
+        _ => return None,
+    };
+    Some(el)
+}

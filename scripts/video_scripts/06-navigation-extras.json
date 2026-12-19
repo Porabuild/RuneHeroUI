@@ -1,0 +1,12 @@
+{
+  "events": [
+    { "t": 0.25, "type": "move", "key": "nav-breadcrumbs/item-home" },
+    { "t": 0.55, "type": "tap", "key": "nav-breadcrumbs/item-crates", "hold": 0.12 },
+    { "t": 0.95, "type": "tap", "key": "nav-pagination/next", "hold": 0.12 },
+    { "t": 1.35, "type": "tap", "key": "nav-pagination/page-4", "hold": 0.12 },
+    { "t": 1.75, "type": "tap", "key": "nav-pagination/prev", "hold": 0.12 },
+    { "t": 2.15, "type": "tap", "key": "nav-tag-group/tag-Design/select", "hold": 0.12 },
+    { "t": 2.55, "type": "tap", "key": "nav-tag-group/tag-A11y/remove", "hold": 0.12 },
+    { "t": 3.00, "type": "tap", "key": "nav-restore-tags", "hold": 0.12 }
+  ]
+}

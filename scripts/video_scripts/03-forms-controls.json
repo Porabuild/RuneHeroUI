@@ -1,0 +1,14 @@
+{
+  "events": [
+    { "t": 0.20, "type": "move", "key": "form-switch-main" },
+    { "t": 0.40, "type": "tap", "key": "form-switch-main", "hold": 0.14 },
+    { "t": 0.75, "type": "tap", "key": "form-switch-beta", "hold": 0.14 },
+    { "t": 1.10, "type": "tap", "key": "cb-theme", "hold": 0.14 },
+    { "t": 1.45, "type": "tap", "key": "radio-nightly", "hold": 0.12 },
+    { "t": 1.75, "type": "tap", "key": "radio-starter", "hold": 0.12 },
+    { "t": 2.05, "type": "tap", "key": "radio-pro", "hold": 0.12 },
+    { "t": 2.35, "type": "drag", "key": "knob", "dx": -120, "dy": 0, "dur": 0.55 },
+    { "t": 3.05, "type": "drag", "key": "knob", "dx": 190, "dy": 0, "dur": 0.65 },
+    { "t": 3.90, "type": "tap", "key": "form-switch-main", "hold": 0.12 }
+  ]
+}

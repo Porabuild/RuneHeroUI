@@ -1,0 +1,18 @@
+{
+  "events": [
+    { "t": 0.20, "type": "move", "key": "btn-Md-Primary" },
+    { "t": 0.45, "type": "tap", "key": "btn-Md-Primary", "hold": 0.16 },
+    { "t": 0.80, "type": "move", "key": "btn-Md-Secondary" },
+    { "t": 1.00, "type": "tap", "key": "btn-Md-Secondary", "hold": 0.16 },
+    { "t": 1.35, "type": "move", "key": "btn-Md-Danger" },
+    { "t": 1.55, "type": "tap", "key": "btn-Md-Danger", "hold": 0.16 },
+    { "t": 1.90, "type": "tap", "key": "bg-center", "hold": 0.12 },
+    { "t": 2.15, "type": "tap", "key": "bg-right", "hold": 0.12 },
+    { "t": 2.40, "type": "tap", "key": "bg-in", "hold": 0.12 },
+    { "t": 2.65, "type": "tap", "key": "toggle-bold", "hold": 0.12 },
+    { "t": 2.90, "type": "tap", "key": "toggle-italic", "hold": 0.12 },
+    { "t": 3.15, "type": "tap", "key": "btn-toggle-pending", "hold": 0.12 },
+    { "t": 3.55, "type": "tap", "key": "btn-toggle-pending", "hold": 0.12 },
+    { "t": 3.80, "type": "tap", "key": "demo-close-btn", "hold": 0.10 }
+  ]
+}

@@ -1,0 +1,245 @@
+//! RuneHeroUI interactive desktop and headless component gallery.
+//!
+//! Run with `cargo run`, or inspect scenes headlessly:
+//!
+//! ```sh
+//! rune-heroui-gallery --list-scenes
+//! rune-heroui-gallery --scene overview --theme dark --snap overview-dark.png
+//! rune-heroui-gallery --scene overlays --theme light --tree overlays.json
+//! ```
+
+mod pages;
+mod state;
+mod tiles;
+mod ui;
+
+#[cfg(test)]
+mod tests;
+
+use rune::{App, AppSpec, Cx, El, Key, KeyEvent, Tx, col};
+use rune_heroui::kit;
+use rune_heroui::theme::to_kit;
+
+use state::{Category, GalleryState};
+
+type Scene = (&'static str, fn(&mut GalleryState));
+
+macro_rules! tile_scene {
+    ($slug:literal) => {
+        (concat!("tile:", $slug), |s: &mut GalleryState| {
+            s.clear_overlays();
+            s.tile = Some($slug);
+        })
+    };
+}
+
+const SCENES: &[Scene] = &[
+    ("overview", |s| {
+        s.clear_overlays();
+        s.category = Category::Overview;
+    }),
+    ("buttons", |s| {
+        s.clear_overlays();
+        s.category = Category::Buttons;
+    }),
+    ("buttons-extras", |s| {
+        s.clear_overlays();
+        s.category = Category::Buttons;
+        s.subview = state::SubView::ButtonsExtras;
+    }),
+    ("surfaces", |s| {
+        s.clear_overlays();
+        s.category = Category::Surfaces;
+    }),
+    ("surfaces-extras", |s| {
+        s.clear_overlays();
+        s.category = Category::Surfaces;
+        s.subview = state::SubView::SurfacesExtras;
+    }),
+    ("forms", |s| {
+        s.clear_overlays();
+        s.category = Category::Forms;
+    }),
+    ("forms-inputs", |s| {
+        s.clear_overlays();
+        s.category = Category::Forms;
+        s.subview = state::SubView::FormsInputs;
+    }),
+    ("navigation", |s| {
+        s.clear_overlays();
+        s.category = Category::Navigation;
+    }),
+    ("navigation-extras", |s| {
+        s.clear_overlays();
+        s.category = Category::Navigation;
+        s.subview = state::SubView::NavigationExtras;
+    }),
+    ("overlays", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+    }),
+    ("states", |s| {
+        s.clear_overlays();
+        s.category = Category::States;
+    }),
+    ("rune-kit-interop", |s| {
+        s.clear_overlays();
+        s.category = Category::Interop;
+    }),
+    ("modal-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.modal_open = true;
+    }),
+    ("alert-dialog-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.alert_dialog_open = true;
+    }),
+    ("drawer-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.drawer_open = true;
+    }),
+    ("popover-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.popover_open = true;
+    }),
+    ("tooltip-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.tooltip_open = true;
+    }),
+    ("hover-card-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.hover_card_open = true;
+    }),
+    ("dropdown-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.dropdown_open = true;
+    }),
+    ("select-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.select_open = true;
+    }),
+    ("combobox-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.combobox_open = true;
+    }),
+    ("toast-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.seed_demo_toasts();
+    }),
+    ("command-palette-open", |s| {
+        s.clear_overlays();
+        s.category = Category::Overlays;
+        s.command_palette_open = true;
+    }),
+    // 48 HeroGPUI pixel-parity tile scenes
+    tile_scene!("accordion"),
+    tile_scene!("badge"),
+    tile_scene!("breadcrumbs"),
+    tile_scene!("button"),
+    tile_scene!("buttongroup"),
+    tile_scene!("chip"),
+    tile_scene!("closebutton"),
+    tile_scene!("disclosure"),
+    tile_scene!("kbd"),
+    tile_scene!("link"),
+    tile_scene!("pagination"),
+    tile_scene!("tabs"),
+    tile_scene!("taggroup"),
+    tile_scene!("togglebutton"),
+    tile_scene!("alert"),
+    tile_scene!("avatar"),
+    tile_scene!("card"),
+    tile_scene!("scrollshadow"),
+    tile_scene!("separator"),
+    tile_scene!("skeleton"),
+    tile_scene!("spinner"),
+    tile_scene!("surface"),
+    tile_scene!("typography"),
+    tile_scene!("checkbox"),
+    tile_scene!("checkboxgroup"),
+    tile_scene!("form"),
+    tile_scene!("input"),
+    tile_scene!("inputgroup"),
+    tile_scene!("inputotp"),
+    tile_scene!("label-messages"),
+    tile_scene!("listbox"),
+    tile_scene!("meter"),
+    tile_scene!("numberfield"),
+    tile_scene!("progressbar"),
+    tile_scene!("radiogroup"),
+    tile_scene!("slider"),
+    tile_scene!("switch"),
+    tile_scene!("textarea"),
+    tile_scene!("textfield"),
+    tile_scene!("alertdialog"),
+    tile_scene!("combobox"),
+    tile_scene!("drawer"),
+    tile_scene!("dropdown"),
+    tile_scene!("modal"),
+    tile_scene!("popover"),
+    tile_scene!("select"),
+    tile_scene!("toast"),
+    tile_scene!("tooltip"),
+];
+
+fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {
+    let dark = s.is_dark(cx.system_dark());
+    let theme = s.accent.build_theme(dark);
+    let k = to_kit(&theme);
+
+    let mut layer = Vec::new();
+    if let Some(slug) = s.tile {
+        let body = tiles::render_tile(slug, s, &k, dark, &mut layer);
+        let stage = col()
+            .key("tile-stage")
+            .w_full()
+            .h_full()
+            .center()
+            .fill(theme.colors.background)
+            .child(body);
+        return kit::root(stage, layer);
+    }
+
+    let body = pages::render_category(s, &k, dark, &mut layer);
+    pages::mount_global_overlays(s, &k, dark, &mut layer);
+    let frame = ui::shell(s, cx, &k, dark, body);
+    kit::root(frame, layer)
+}
+
+fn on_key(s: &mut GalleryState, ev: &KeyEvent, _tx: &mut Tx) -> bool {
+    if (ev.mods.cmd || ev.mods.ctrl)
+        && matches!(&ev.key, Key::Text(t) if t.eq_ignore_ascii_case("k"))
+    {
+        s.command_palette_open = !s.command_palette_open;
+        return true;
+    }
+    false
+}
+
+/// Builds the [`App`] specification shared by `main()` and headless tests.
+pub fn build_app() -> App<GalleryState> {
+    App::new(AppSpec {
+        scenes: SCENES,
+        on_key: Some(on_key),
+        ..AppSpec::new(
+            "RuneHeroUI Gallery",
+            (1200.0, 800.0),
+            GalleryState::new,
+            view,
+        )
+    })
+}
+
+fn main() {
+    build_app().run();
+}
