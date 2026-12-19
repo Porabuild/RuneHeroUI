@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-19
+
+### Changed
+
+- chore: align site metadata, README links, and release workflows (#3) (d887069)
+- docs: add llms.txt, AGENTS.md, CLAUDE.md, and docs/agents task guides (#2) (fe2edc3)
+- ci: fix actions/deploy-pages v5.0.1 commit SHA in docs.yml (#1) (8d420f0)
+- ci: pin upload-pages-artifact and deploy-pages to v5.0.1 (Node 24) (9c756b7)
+
 ## [0.17.0] - 2026-12-19
 
 ### Added
@@ -15,5 +24,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - OKLCH/OKLab theme engine (`Theme`, `ThemeBuilder`, `HeroTokens`, `Kit::with_ext` adapter), optional `serde` `ThemeDocument`, and 245 embedded Lucide icons (`lucide-static` v1.31.0).
 - Headless component gallery (`rune-heroui-gallery`) with 109 scenes, runnable examples (`hello`, `form`, `theme_switch`), 3-OS release binaries, `SHA256SUMS.txt`, and GitHub Pages rustdoc.
 
-[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/Porabuild/RuneHeroUI/releases/tag/v0.17.0
