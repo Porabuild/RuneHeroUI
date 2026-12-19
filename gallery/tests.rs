@@ -36,7 +36,7 @@ fn press_key(rt: &mut Runtime<GalleryState>, key: Key, mods: Mods) {
 fn every_scene_renders_in_light_and_dark() {
     for dark in [false, true] {
         for (id, setup) in SCENES {
-            if id.starts_with("tile:") {
+            if id.starts_with("tile:") || id.starts_with("state:") {
                 continue;
             }
             let mut rt = build_app().headless_runtime((1200.0, 800.0), Env::new(dark, 1.0));
@@ -124,6 +124,36 @@ fn every_tile_scene_renders_at_624x361() {
             assert!(
                 (stage.rect[3] - 361.0).abs() < 1.0,
                 "tile-stage height on `{scene_id}`: {}",
+                stage.rect[3]
+            );
+        }
+    }
+}
+
+#[test]
+fn every_state_scene_renders_at_624x361() {
+    assert_eq!(crate::tiles::STATE_SLUGS.len(), 18);
+    for slug in crate::tiles::STATE_SLUGS {
+        let scene_id = format!("state:{slug}");
+        let (_, setup) = SCENES
+            .iter()
+            .find(|(id, _)| *id == scene_id)
+            .unwrap_or_else(|| panic!("missing scene `{scene_id}` in SCENES"));
+        for dark in [false, true] {
+            let mut rt = build_app().headless_runtime((624.0, 361.0), Env::new(dark, 1.0));
+            rt.update(|s, _| setup(s));
+            settle(&mut rt);
+
+            let stage = find_el(&rt, "state-stage")
+                .unwrap_or_else(|| panic!("scene `{scene_id}` (dark={dark}) missing state-stage"));
+            assert!(
+                (stage.rect[2] - 624.0).abs() < 1.0,
+                "state-stage width on `{scene_id}`: {}",
+                stage.rect[2]
+            );
+            assert!(
+                (stage.rect[3] - 361.0).abs() < 1.0,
+                "state-stage height on `{scene_id}`: {}",
                 stage.rect[3]
             );
         }

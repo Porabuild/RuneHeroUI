@@ -33,6 +33,15 @@ macro_rules! tile_scene {
     };
 }
 
+macro_rules! state_scene {
+    ($slug:literal) => {
+        (concat!("state:", $slug), |s: &mut GalleryState| {
+            s.clear_overlays();
+            s.state_tile = Some($slug);
+        })
+    };
+}
+
 const SCENES: &[Scene] = &[
     ("overview", |s| {
         s.clear_overlays();
@@ -216,6 +225,25 @@ const SCENES: &[Scene] = &[
     tile_scene!("toolbar"),
     tile_scene!("tooltip"),
     tile_scene!("typography"),
+    // 18 interactive/open/forced-state scenes (624×361)
+    state_scene!("dropdown-open"),
+    state_scene!("select-open"),
+    state_scene!("combobox-open"),
+    state_scene!("autocomplete-open"),
+    state_scene!("tooltip-open"),
+    state_scene!("toast-open"),
+    state_scene!("colorpicker-open"),
+    state_scene!("datepicker-open"),
+    state_scene!("daterangepicker-open"),
+    state_scene!("button-variants"),
+    state_scene!("input-states"),
+    state_scene!("checkbox-states"),
+    state_scene!("switch-states"),
+    state_scene!("tabs-secondary"),
+    state_scene!("alert-statuses"),
+    state_scene!("badge-variants"),
+    state_scene!("chip-variants"),
+    state_scene!("slider-states"),
 ];
 
 fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {
@@ -228,6 +256,18 @@ fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {
         let body = tiles::render_tile(slug, s, &k, dark, &mut layer);
         let stage = col()
             .key("tile-stage")
+            .w_full()
+            .h_full()
+            .center()
+            .fill(theme.colors.background)
+            .child(body);
+        return kit::root(stage, layer);
+    }
+
+    if let Some(slug) = s.state_tile {
+        let body = tiles::render_state_tile(slug, s, &k, dark, &mut layer);
+        let stage = col()
+            .key("state-stage")
             .w_full()
             .h_full()
             .center()

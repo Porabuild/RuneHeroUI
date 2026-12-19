@@ -93,6 +93,27 @@ ALL_SLUGS = [
     "typography",
 ]
 
+STATE_SLUGS = [
+    "dropdown-open",
+    "select-open",
+    "combobox-open",
+    "autocomplete-open",
+    "tooltip-open",
+    "toast-open",
+    "colorpicker-open",
+    "datepicker-open",
+    "daterangepicker-open",
+    "button-variants",
+    "input-states",
+    "checkbox-states",
+    "switch-states",
+    "tabs-secondary",
+    "alert-statuses",
+    "badge-variants",
+    "chip-variants",
+    "slider-states",
+]
+
 SCRIM_SLUGS = {"modal", "alertdialog", "drawer"}
 
 WARNING_RE = re.compile(
@@ -564,8 +585,198 @@ def format_summary_md(
     return "\n".join(lines)
 
 
+def build_state_contact_sheets(
+    render_paths: dict[tuple[str, str], Path],
+    stats_map: dict[tuple[str, str], dict[str, Any]],
+    slugs: list[str],
+    sheets_dir: Path,
+    font_bold: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> list[str]:
+    sheets_dir.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    cols = 3
+    rows = 3
+    per_sheet = cols * rows
+    cell_header_h = 34
+    cell_h = cell_header_h + TILE_H
+    sheet_w = cols * TILE_W
+    sheet_h = rows * cell_h
+
+    for theme in THEMES:
+        for idx in range(0, len(slugs), per_sheet):
+            chunk = slugs[idx : idx + per_sheet]
+            sheet_num = idx // per_sheet + 1
+            sheet = Image.new("RGB", (sheet_w, sheet_h), (18, 18, 22))
+            draw = ImageDraw.Draw(sheet)
+            for pos, slug in enumerate(chunk):
+                col_i = pos % cols
+                row_i = pos // cols
+                x0 = col_i * TILE_W
+                y0 = row_i * cell_h
+                rec = stats_map.get((slug, theme))
+                if rec is not None:
+                    bw, bh = bbox_size(rec.get("bbox"))
+                    label = f"{slug} ({theme}) | fg={rec['pct_fg'] * 100.0:.1f}% | bbox={bw}×{bh}"
+                    fg_color = (244, 244, 245) if rec["passed"] else (248, 113, 113)
+                else:
+                    label = f"{slug} ({theme}) | MISSING"
+                    fg_color = (248, 113, 113)
+                draw.rectangle([x0, y0, x0 + TILE_W - 1, y0 + cell_header_h - 1], fill=(24, 24, 27))
+                draw.text((x0 + 12, y0 + 9), label, fill=fg_color, font=font_bold)
+                rpath = render_paths.get((slug, theme))
+                if rpath is not None and rpath.exists():
+                    with Image.open(rpath) as im:
+                        tile_im = im.convert("RGB")
+                        if tile_im.size != (TILE_W, TILE_H):
+                            tile_im = tile_im.resize((TILE_W, TILE_H), Image.Resampling.LANCZOS)
+                        sheet.paste(tile_im, (x0, y0 + cell_header_h))
+                draw.rectangle([x0, y0, x0 + TILE_W - 1, y0 + cell_h - 1], outline=(63, 63, 70), width=1)
+            out_path = sheets_dir / f"states-{theme}-{sheet_num:02d}.png"
+            sheet.save(out_path)
+            written.append(out_path.name)
+    return written
+
+
+def format_states_summary_md(
+    results: list[dict[str, Any]],
+    failures: list[dict[str, Any]],
+    sheets: list[str],
+) -> str:
+    passed = sum(1 for r in results if r["passed"])
+    total_warns = sum(len(r.get("warnings", [])) for r in results)
+    lines = [
+        f"# RuneHeroUI — {len(results)}-Render Interactive State Parity Summary",
+        "",
+        f"- **Renders passed**: {passed}/{len(results)} ({len(failures)} render failures, {total_warns} warning lines)",
+        f"- **Contact sheets**: {', '.join(sheets) if sheets else 'none'}",
+        "",
+        "| Slug | Theme | FG % | BBox | Exit | Warnings | Status |",
+        "|---|---|---:|---|---:|---:|---|",
+    ]
+    for r in results:
+        bw, bh = bbox_size(r.get("bbox"))
+        status = "PASS" if r["passed"] else "FAIL"
+        lines.append(
+            f"| `{r['slug']}` | {r['theme']} | {r['pct_fg'] * 100.0:.2f}% | "
+            f"{bw}×{bh} | {r['exit_code']} | {len(r.get('warnings', []))} | {status} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_states_mode(args: argparse.Namespace, bin_path: Path, out_dir: Path) -> int:
+    if args.only:
+        slugs = [s.strip() for s in args.only.split(",") if s.strip()]
+        unknown = [s for s in slugs if s not in STATE_SLUGS]
+        if unknown:
+            print(f"error: unknown state slug(s): {', '.join(unknown)}", file=sys.stderr)
+            return 2
+    else:
+        slugs = list(STATE_SLUGS)
+
+    renders_dir = out_dir / "renders"
+    sheets_dir = out_dir / "sheets"
+    renders_dir.mkdir(parents=True, exist_ok=True)
+    sheets_dir.mkdir(parents=True, exist_ok=True)
+
+    font_bold = load_font(14, bold=True)
+    tasks = [(slug, theme) for slug in slugs for theme in THEMES]
+    failures: list[dict[str, Any]] = []
+    render_meta: dict[tuple[str, str], tuple[int, list[str]]] = {}
+    render_paths: dict[tuple[str, str], Path] = {}
+
+    print(f"Rendering {len(tasks)} state scene(s) with {args.jobs} worker(s) -> {renders_dir}")
+    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        future_map = {
+            pool.submit(
+                render_one,
+                bin_path,
+                slug,
+                theme,
+                renders_dir / f"{slug}-{theme}.png",
+                "state",
+            ): (slug, theme)
+            for slug, theme in tasks
+        }
+        for fut in as_completed(future_map):
+            slug, theme, code, warns = fut.result()
+            out_png = renders_dir / f"{slug}-{theme}.png"
+            render_meta[(slug, theme)] = (code, warns)
+            if code != 0 or not out_png.exists():
+                failures.append({"slug": slug, "theme": theme, "exit_code": code, "warnings": warns})
+                print(f"  [FAIL] state:{slug} ({theme}) exit={code}", file=sys.stderr)
+            else:
+                render_paths[(slug, theme)] = out_png
+
+    results: list[dict[str, Any]] = []
+    stats_map: dict[tuple[str, str], dict[str, Any]] = {}
+    for slug in slugs:
+        for theme in THEMES:
+            code, warns = render_meta.get((slug, theme), (-1, []))
+            out_png = render_paths.get((slug, theme))
+            if out_png is None:
+                rec = {
+                    "slug": slug,
+                    "theme": theme,
+                    "exit_code": code,
+                    "warnings": warns,
+                    "fg_px": 0,
+                    "pct_fg": 0.0,
+                    "bbox": None,
+                    "passed": False,
+                }
+            else:
+                with Image.open(out_png) as raw:
+                    im = raw.convert("RGB")
+                    bg = im.getpixel((4, 4))
+                    mask = fg_mask(im, bg, _GT8_LUT)
+                    fg_px = mask_count(mask)
+                    total_px = im.size[0] * im.size[1]
+                    pct_fg = fg_px / total_px if total_px else 0.0
+                    box = bbox_list(mask)
+                ok = code == 0 and len(warns) == 0 and pct_fg > 0.005
+                rec = {
+                    "slug": slug,
+                    "theme": theme,
+                    "exit_code": code,
+                    "warnings": warns,
+                    "fg_px": fg_px,
+                    "pct_fg": round(pct_fg, 5),
+                    "bbox": box,
+                    "passed": ok,
+                }
+            results.append(rec)
+            stats_map[(slug, theme)] = rec
+
+    sheets = build_state_contact_sheets(render_paths, stats_map, slugs, sheets_dir, font_bold)
+    summary_json = {
+        "mode": "states",
+        "bin": str(bin_path),
+        "tile_size": [TILE_W, TILE_H],
+        "count": len(results),
+        "failures": failures,
+        "sheets": sheets,
+        "states": results,
+    }
+    (out_dir / "states-summary.json").write_text(json.dumps(summary_json, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "states-summary.md").write_text(format_states_summary_md(results, failures, sheets), encoding="utf-8")
+
+    passed_count = sum(1 for r in results if r["passed"])
+    total_warns = sum(len(r.get("warnings", [])) for r in results)
+    print(f"States: {passed_count}/{len(results)} passed, {len(failures)} failed, {total_warns} warning line(s).")
+    print(f"Sheets: {', '.join(sheets)}")
+    print(f"Summary: {out_dir / 'states-summary.md'}")
+    return 0 if (not failures and passed_count == len(results)) else 1
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--mode",
+        choices=("tiles", "states"),
+        default="tiles",
+        help="Capture mode: tiles (HeroGPUI pixel parity, default) or states (18 interactive/open scenes)",
+    )
     parser.add_argument("--bin", type=Path, required=True, help="Path to rune-heroui-gallery binary")
     parser.add_argument("--out-dir", type=Path, required=True, help="Output directory for renders, diffs, sheets, and scorecard")
     parser.add_argument("--ref-dir", type=Path, default=DEFAULT_REF_DIR, help="HeroGPUI .shots reference directory")
@@ -607,6 +818,9 @@ def main() -> int:
     if not bin_path.exists():
         print(f"error: gallery binary not found: {bin_path}", file=sys.stderr)
         return 2
+
+    if args.mode == "states":
+        return run_states_mode(args, bin_path, out_dir)
 
     baseline_floors: Path | None = None
     if args.baseline_floors is not None:

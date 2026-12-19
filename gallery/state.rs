@@ -211,6 +211,7 @@ pub struct GalleryState {
     pub category: Category,
     pub subview: SubView,
     pub tile: Option<&'static str>,
+    pub state_tile: Option<&'static str>,
     /// `None` follows `cx.system_dark()` so `--theme light|dark` works automatically.
     pub appearance: Option<Appearance>,
     pub accent: AccentPreset,
@@ -353,6 +354,7 @@ impl GalleryState {
             category: Category::Overview,
             subview: SubView::Default,
             tile: None,
+            state_tile: None,
             appearance: None,
             accent: AccentPreset::DefaultBlue,
 
@@ -535,6 +537,7 @@ impl GalleryState {
     pub fn clear_overlays(&mut self) {
         self.subview = SubView::Default;
         self.tile = None;
+        self.state_tile = None;
         self.modal_open = false;
         self.alert_dialog_open = false;
         self.drawer_open = false;

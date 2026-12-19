@@ -6,11 +6,35 @@ mod dates;
 mod display;
 mod forms;
 mod overlays;
+mod states;
 
 use rune::El;
 use rune_heroui::kit::Kit;
 
 use crate::state::GalleryState;
+
+/// All 18 interactive/open/variant state scenes rendered bare at `624×361`.
+#[cfg(test)]
+pub const STATE_SLUGS: &[&str] = &[
+    "dropdown-open",
+    "select-open",
+    "combobox-open",
+    "autocomplete-open",
+    "tooltip-open",
+    "toast-open",
+    "colorpicker-open",
+    "datepicker-open",
+    "daterangepicker-open",
+    "button-variants",
+    "input-states",
+    "checkbox-states",
+    "switch-states",
+    "tabs-secondary",
+    "alert-statuses",
+    "badge-variants",
+    "chip-variants",
+    "slider-states",
+];
 
 /// All 66 component slugs with HeroGPUI v3 light and dark tile references (alphabetical).
 #[cfg(test)]
@@ -92,4 +116,16 @@ pub fn render_tile(slug: &str, s: &GalleryState, k: &Kit, dark: bool, layer: &mu
         .or_else(|| forms::render(slug, s, k, dark, layer))
         .or_else(|| overlays::render(slug, s, k, dark, layer))
         .unwrap_or_else(|| panic!("unknown tile slug `{slug}`"))
+}
+
+/// Renders one of the 18 interactive/open/variant state scenes without gallery shell chrome.
+pub fn render_state_tile(
+    slug: &str,
+    s: &GalleryState,
+    k: &Kit,
+    dark: bool,
+    layer: &mut Vec<El>,
+) -> El {
+    states::render(slug, s, k, dark, layer)
+        .unwrap_or_else(|| panic!("unknown state tile slug `{slug}`"))
 }
