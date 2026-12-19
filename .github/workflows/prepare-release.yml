@@ -1,0 +1,100 @@
+name: Prepare Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Semver bump to apply when no explicit version is provided"
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: "Optional explicit X.Y.Z override (takes precedence over bump)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Bump version and open release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@1.100.0
+
+      - name: Bump release metadata and verify Cargo.lock
+        id: bump
+        shell: bash
+        env:
+          INPUT_BUMP: ${{ inputs.bump }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          target="${INPUT_VERSION:-$INPUT_BUMP}"
+          python3 -m py_compile scripts/release.py
+          new_version="$(python3 scripts/release.py bump "$target")"
+          python3 scripts/release.py check
+          cargo check --locked --no-default-features --features core
+          python3 scripts/release.py notes "$new_version" > RELEASE_NOTES.md
+          {
+            echo "version=$new_version"
+            echo "tag=v$new_version"
+            echo "branch=release/v$new_version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Push release branch and open or update PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
+          TAG: ${{ steps.bump.outputs.tag }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add Cargo.toml Cargo.lock README.md llms.txt CHANGELOG.md
+          git commit -m "chore(release): $TAG"
+          git push --force-with-lease origin "$BRANCH"
+
+          cat > PR_BODY.md <<EOF
+          ## Release \`$TAG\`
+
+          Automated release preparation bumped \`Cargo.toml\`, \`Cargo.lock\`, \`README.md\`, \`llms.txt\`, and \`CHANGELOG.md\`.
+
+          ### Changelog
+
+          $(cat RELEASE_NOTES.md)
+
+          ### After merging
+
+          1. Run the **Release** workflow on \`main\` with \`version: $NEW_VERSION\` (optionally with \`dry_run: true\` first).
+          2. Note: if CI did not auto-start on this bot-authored PR, close and reopen the PR or run **CI** on \`$BRANCH\`.
+          EOF
+
+          existing="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "chore(release): $TAG" --body-file PR_BODY.md
+            echo "Updated existing release PR #$existing"
+          else
+            gh pr create --base main --head "$BRANCH" --title "chore(release): $TAG" --body-file PR_BODY.md
+          fi
