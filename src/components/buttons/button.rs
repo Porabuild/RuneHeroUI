@@ -42,6 +42,7 @@ pub struct Button {
     leading: Option<Slot>,
     trailing: Option<Slot>,
     corners: Option<[f32; 4]>,
+    group_border_sides: Option<[f32; 4]>,
     handlers: Vec<TxHandler>,
 }
 
@@ -69,6 +70,7 @@ impl Button {
             leading: None,
             trailing: None,
             corners: None,
+            group_border_sides: None,
             handlers: Vec::new(),
         }
     }
@@ -220,14 +222,29 @@ impl Button {
         self
     }
 
+    pub(crate) fn group_border_sides(mut self, sides: [f32; 4]) -> Self {
+        self.group_border_sides = Some(sides);
+        self
+    }
+
     pub(crate) fn resolved_variant(&self) -> Variant {
         self.variant
+    }
+
+    pub(crate) fn resolved_disabled(&self) -> bool {
+        self.is_disabled || self.state == State::Disabled
     }
 
     /// Builds the button element using HeroUI v3 tokens from `k`.
     pub fn build(self, k: &Kit) -> El {
         let tokens = hero_tokens(k);
         let mut skin = button_skin(&tokens.theme, self.variant);
+        let outline_border_color = skin.ring.map(|(_, c)| c);
+        let collapse_outline =
+            self.variant == Variant::Outline && self.group_border_sides.is_some();
+        if collapse_outline {
+            skin.ring = None;
+        }
         let hard_disabled = self.is_disabled || self.state == State::Disabled;
         let blocked = hard_disabled || self.is_pending;
         let effective_state = if blocked { State::Disabled } else { self.state };
@@ -315,6 +332,13 @@ impl Button {
         }
         if let Some(corners) = self.corners {
             el = el.corners(corners);
+        }
+        if let (true, Some(sides), Some(border_color)) = (
+            collapse_outline,
+            self.group_border_sides,
+            outline_border_color,
+        ) {
+            el = el.border_sides(sides, border_color);
         }
         apply_opt_key(el, self.key)
     }
