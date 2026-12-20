@@ -68,6 +68,34 @@ def find_inter_faces_dir() -> Path | None:
     return None
 
 
+WASM_OPT_FEATURES = (
+    "--enable-bulk-memory",
+    "--enable-nontrapping-float-to-int",
+    "--enable-sign-ext",
+    "--enable-reference-types",
+    "--enable-multivalue",
+    "--enable-mutable-globals",
+)
+
+
+def validate_wasm(wasm_path: Path) -> tuple[bool, str]:
+    node = shutil.which("node")
+    if node is None:
+        return (True, "node not on PATH")
+    proc = subprocess.run(
+        [
+            node,
+            "-e",
+            'const fs = require("fs"); new WebAssembly.Module(fs.readFileSync(process.argv[1]));',
+            str(wasm_path),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return (proc.returncode == 0, (proc.stderr or proc.stdout).strip())
+
+
 def optimize_wasm(wasm_path: Path) -> None:
     wasm_opt = shutil.which("wasm-opt")
     if not wasm_opt:
@@ -78,12 +106,31 @@ def optimize_wasm(wasm_path: Path) -> None:
     with tempfile.NamedTemporaryFile(suffix=".wasm", delete=False) as tmp:
         tmp_path = Path(tmp.name)
     try:
-        subprocess.run([wasm_opt, "-Oz", "--all-features", str(wasm_path), "-o", str(tmp_path)], check=True)
+        proc = subprocess.run(
+            [wasm_opt, "-Oz", *WASM_OPT_FEATURES, str(wasm_path), "-o", str(tmp_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout).strip()
+            print(f"warning: wasm-opt -Oz failed ({err}); keeping unoptimized wasm", file=sys.stderr)
+            return
+        ok, err = validate_wasm(tmp_path)
+        if not ok:
+            print(
+                f"warning: wasm-opt -Oz produced invalid wasm ({err}); keeping unoptimized wasm",
+                file=sys.stderr,
+            )
+            return
         opt_bytes = tmp_path.read_bytes()
         opt_gz = len(gzip.compress(opt_bytes, compresslevel=9))
         if (opt_gz, len(opt_bytes)) < (raw_gz, len(raw_bytes)):
             wasm_path.write_bytes(opt_bytes)
-            print(f"wasm-opt -Oz improved size: {len(raw_bytes)} -> {len(opt_bytes)} B (gzip {raw_gz} -> {opt_gz} B)")
+            print(
+                f"wasm-opt -Oz improved size: {len(raw_bytes)} -> {len(opt_bytes)} B "
+                f"(gzip {raw_gz} -> {opt_gz} B)"
+            )
         else:
             print(f"note: keeping unoptimized wasm (gzip {raw_gz} B <= -Oz {opt_gz} B)", file=sys.stderr)
     finally:
@@ -218,6 +265,10 @@ def main() -> int:
     app_js = out_dir / "app.js"
     if not args.dev:
         optimize_wasm(app_wasm)
+
+    ok, err = validate_wasm(app_wasm)
+    if not ok:
+        raise RuntimeError(f"emitted wasm failed V8 WebAssembly.Module validation: {err}")
 
     fonts_dir = find_inter_faces_dir()
     if fonts_dir is None:
