@@ -92,7 +92,7 @@ impl ButtonGroup {
         self
     }
 
-    /// Controls whether 1 pt hairline dividers appear between adjacent members (default `true`).
+    /// Controls whether 1 pt centered 50% overlay hairline dividers appear between adjacent members (default `true`).
     pub fn separators(mut self, show: bool) -> Self {
         self.separators = show;
         self
@@ -121,7 +121,6 @@ impl ButtonGroup {
         let horizontal = self.orientation.is_horizontal();
         let count = self.members.len();
 
-        let button_h = self.size.control_height();
         let mut root = if horizontal {
             row().items_center()
         } else {
@@ -139,24 +138,25 @@ impl ButtonGroup {
         }
 
         let divider_color = |variant: Variant| -> Color {
-            match variant {
-                Variant::Outline | Variant::Ghost => theme.colors.border,
-                Variant::Secondary | Variant::Tertiary => theme.colors.separator,
-                Variant::Primary | Variant::Danger | Variant::DangerSoft => {
-                    let skin = button_skin(theme, variant);
-                    rune::theme::for_blend(skin.ink.alpha(0.15), skin.fill)
-                }
-            }
+            let skin = button_skin(theme, variant);
+            let backdrop = if skin.fill.a >= 0.999 {
+                skin.fill
+            } else {
+                theme.colors.surface.background
+            };
+            rune::theme::for_blend(skin.ink.alpha(0.15), backdrop)
         };
 
         for (index, member) in self.members.into_iter().enumerate() {
             let first = index == 0;
             let last = index + 1 == count;
             let corners = joined_corners(radius, horizontal, first, last);
+            let outline_sides =
+                collapsed_outline_borders(theme.layout.border_width, horizontal, first, last);
 
-            let (member_el, sep_variant) = match member {
+            let (member_el, sep_variant, member_disabled) = match member {
                 GroupMember::Button(btn) => {
-                    let btn = (*btn)
+                    let mut btn = (*btn)
                         .with_group_defaults(
                             self.variant,
                             self.size,
@@ -164,41 +164,89 @@ impl ButtonGroup {
                             self.full_width && !horizontal,
                         )
                         .group_corners(corners);
+                    if let Some(sides) = outline_sides {
+                        btn = btn.group_border_sides(sides);
+                    }
                     let variant = btn.resolved_variant();
+                    let member_disabled = btn.resolved_disabled();
                     let mut built = btn.build(k);
                     if self.full_width && horizontal {
                         built = built.grow(1.0).min_w(0.0);
                     }
-                    (built, variant)
+                    (built, variant, member_disabled)
                 }
                 GroupMember::Custom(custom) => {
                     let mut wrapped = custom.corners(corners);
                     if self.full_width && horizontal {
                         wrapped = wrapped.grow(1.0).min_w(0.0);
                     }
-                    (wrapped, self.variant)
+                    (wrapped, self.variant, self.is_disabled)
                 }
             };
 
-            if self.separators && index > 0 {
-                let thickness = theme.layout.border_width.max(1.0);
-                let color = divider_color(sep_variant);
-                let divider = if horizontal {
-                    el().w(thickness)
-                        .h(button_h * 0.5)
-                        .self_center()
-                        .fill(color)
-                        .a11y_hidden()
+            let has_divider = self.separators && index > 0;
+            let wrap_full_width = self.full_width && horizontal;
+            let item = if has_divider || wrap_full_width {
+                let mut slot = if horizontal {
+                    let mut s = row().items_stretch().child(member_el);
+                    if self.full_width {
+                        s = s.grow(1.0).min_w(0.0);
+                    }
+                    s
                 } else {
-                    el().h(thickness).fill(color).a11y_hidden()
+                    col().items_stretch().child(member_el)
                 };
-                root = root.child(divider);
-            }
+                if has_divider {
+                    let color = divider_color(sep_variant);
+                    let mut divider = if horizontal {
+                        el().pin(Some(0.0), None, None, None)
+                            .top_frac(0.25)
+                            .bottom_frac(0.25)
+                            .w(SEPARATOR_THICKNESS)
+                    } else {
+                        el().pin(None, Some(0.0), None, None)
+                            .left_frac(0.25)
+                            .right_frac(0.25)
+                            .h(SEPARATOR_THICKNESS)
+                    }
+                    .radius(SEPARATOR_THICKNESS * 0.5)
+                    .fill(color)
+                    .a11y_hidden();
+                    if member_disabled {
+                        divider = divider.opacity(theme.layout.disabled_opacity);
+                    }
+                    slot = slot.child(divider);
+                }
+                slot
+            } else {
+                member_el
+            };
 
-            root = root.child(member_el);
+            root = root.child(item);
         }
 
         apply_opt_key(root, self.key)
+    }
+}
+
+const SEPARATOR_THICKNESS: f32 = 1.0;
+
+/// Computes `[top, right, bottom, left]` border widths for a grouped `Outline` member,
+/// collapsing shared inner seams. Returns `None` for a lone member so its perimeter stays intact.
+pub(crate) const fn collapsed_outline_borders(
+    width: f32,
+    horizontal: bool,
+    first: bool,
+    last: bool,
+) -> Option<[f32; 4]> {
+    match (horizontal, first, last) {
+        (_, true, true) => None,
+        (true, true, false) => Some([width, 0.0, width, width]),
+        (true, false, true) => Some([width, width, width, 0.0]),
+        (true, false, false) => Some([width, 0.0, width, 0.0]),
+        (false, true, false) => Some([width, width, 0.0, width]),
+        (false, false, true) => Some([0.0, width, width, width]),
+        (false, false, false) => Some([0.0, width, 0.0, width]),
     }
 }
 

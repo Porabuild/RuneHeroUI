@@ -200,21 +200,38 @@ fn button_group_joins_buttons_and_inherits_defaults() {
         .iter()
         .find(|e| e.key.as_deref() == Some("btn-left"))
         .expect("btn-left");
+    let center = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("btn-center"))
+        .expect("btn-center");
     let right = els
         .iter()
         .find(|e| e.key.as_deref() == Some("btn-right"))
         .expect("btn-right");
     assert!((left.rect[3] - 32.0).abs() < 0.5);
-    assert!(right.rect[0] > left.rect[0] + left.rect[2] - 0.5);
+    assert!(
+        (center.rect[0] - (left.rect[0] + left.rect[2])).abs() < 0.5,
+        "left/center must be flush: left={:?}, center={:?}",
+        left.rect,
+        center.rect
+    );
+    assert!(
+        (right.rect[0] - (center.rect[0] + center.rect[2])).abs() < 0.5,
+        "center/right must be flush: center={:?}, right={:?}",
+        center.rect,
+        right.rect
+    );
 
     let h_group = els
         .iter()
         .find(|e| e.key.as_deref() == Some("h-group"))
         .expect("h-group element");
-    for divider in els
+    let h_dividers: Vec<_> = els
         .iter()
         .filter(|e| e.path.starts_with(&h_group.path) && (e.rect[2] - 1.0).abs() < 0.2)
-    {
+        .collect();
+    assert_eq!(h_dividers.len(), 2, "expected 2 horizontal dividers");
+    for divider in h_dividers {
         assert!(
             (divider.rect[3] - 16.0).abs() < 0.5,
             "horizontal ButtonGroup divider height was {}, expected 16.0",
@@ -234,6 +251,255 @@ fn button_group_joins_buttons_and_inherits_defaults() {
     click(&mut rt, "btn-right");
     assert_eq!(rt.state.left, 1);
     assert_eq!(rt.state.right, 1);
+}
+
+#[test]
+fn collapsed_outline_borders_table() {
+    let w = 1.0;
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, true, true, true),
+        None
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, false, true, true),
+        None
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, true, true, false),
+        Some([w, 0.0, w, w])
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, true, false, true),
+        Some([w, w, w, 0.0])
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, true, false, false),
+        Some([w, 0.0, w, 0.0])
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, false, true, false),
+        Some([w, w, 0.0, w])
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, false, false, true),
+        Some([0.0, w, w, w])
+    );
+    assert_eq!(
+        button_group::collapsed_outline_borders(w, false, false, false),
+        Some([0.0, w, 0.0, w])
+    );
+}
+
+#[test]
+fn button_group_overlays_flush_separators_and_collapses_outline_borders() {
+    struct App {
+        dark: bool,
+        center_clicks: usize,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(s.dark);
+        col()
+            .w(420.0)
+            .gap(12.0)
+            .padding(8.0)
+            .child(
+                ButtonGroup::new()
+                    .key("h-sec")
+                    .variant(Variant::Secondary)
+                    .size(Size::Sm)
+                    .button(Button::new("Left").key("h-left"))
+                    .button(
+                        Button::new("Center")
+                            .key("h-center")
+                            .on_press(|st: &mut App| st.center_clicks += 1),
+                    )
+                    .button(Button::new("Right").key("h-right"))
+                    .build(k),
+            )
+            .child(
+                ButtonGroup::new()
+                    .key("v-outline")
+                    .variant(Variant::Outline)
+                    .size(Size::Sm)
+                    .orientation(Orientation::Vertical)
+                    .button(Button::new("Top").key("v-top"))
+                    .button(Button::new("Mid").key("v-mid"))
+                    .button(Button::new("Bottom").key("v-bottom"))
+                    .build(k),
+            )
+            .child(
+                ButtonGroup::new()
+                    .key("outline-lone-group")
+                    .variant(Variant::Outline)
+                    .size(Size::Sm)
+                    .button(Button::new("Lone").key("outline-lone"))
+                    .build(k),
+            )
+            .child(
+                ButtonGroup::new()
+                    .key("no-sep")
+                    .variant(Variant::Secondary)
+                    .size(Size::Sm)
+                    .separators(false)
+                    .button(Button::new("A").key("ns-a"))
+                    .button(Button::new("B").key("ns-b"))
+                    .build(k),
+            )
+            .child(
+                ButtonGroup::new()
+                    .key("full-w")
+                    .variant(Variant::Primary)
+                    .size(Size::Sm)
+                    .full_width(true)
+                    .button(Button::new("One").key("fw-1"))
+                    .button(Button::new("Two").key("fw-2"))
+                    .button(Button::new("Three").key("fw-3"))
+                    .build(k),
+            )
+    }
+
+    for dark in [false, true] {
+        let mut rt = Runtime::new(
+            App {
+                dark,
+                center_clicks: 0,
+            },
+            view,
+            (480.0, 520.0),
+            Env::new(dark, 1.0),
+        );
+        settle(&mut rt);
+
+        let snap = rt.frame_snapshot(0.0).snapshot;
+        let els = rt.elements();
+        let by_key = |key: &str| {
+            els.iter()
+                .enumerate()
+                .find(|(_, e)| e.key.as_deref() == Some(key))
+                .unwrap_or_else(|| panic!("missing {key} (dark={dark})"))
+        };
+
+        // Horizontal flush seams + 2 centered 50%-tall overlay dividers.
+        let (_, h_group) = by_key("h-sec");
+        let (_, h_left) = by_key("h-left");
+        let (_, h_center) = by_key("h-center");
+        let (_, h_right) = by_key("h-right");
+        assert!((h_center.rect[0] - (h_left.rect[0] + h_left.rect[2])).abs() < 0.5);
+        assert!((h_right.rect[0] - (h_center.rect[0] + h_center.rect[2])).abs() < 0.5);
+        let h_divs: Vec<_> = els
+            .iter()
+            .filter(|e| e.path.starts_with(&h_group.path) && (e.rect[2] - 1.0).abs() < 0.2)
+            .collect();
+        assert_eq!(h_divs.len(), 2, "expected 2 horizontal dividers");
+        for (div, target) in h_divs.into_iter().zip([h_center, h_right]) {
+            assert!((div.rect[0] - target.rect[0]).abs() < 0.5, "{div:?}");
+            assert!(
+                (div.rect[1] - (target.rect[1] + 8.0)).abs() < 0.5,
+                "{div:?}"
+            );
+            assert!((div.rect[3] - 16.0).abs() < 0.5, "{div:?}");
+        }
+
+        // Clicking directly on h-center's leading edge (under the overlay divider) activates it.
+        rt.pointer_down(
+            h_center.rect[0] + 0.5,
+            h_center.rect[1] + h_center.rect[3] * 0.5,
+        );
+        rt.pointer_up(
+            h_center.rect[0] + 0.5,
+            h_center.rect[1] + h_center.rect[3] * 0.5,
+        );
+        rt.frame(0.016);
+        rt.settle_all();
+        assert_eq!(
+            rt.state.center_clicks, 1,
+            "overlay divider must not block click"
+        );
+
+        // Vertical Outline flush seams + 2 centered 50%-wide overlay dividers.
+        let (_, v_group) = by_key("v-outline");
+        let (v_top_idx, v_top) = by_key("v-top");
+        let (v_mid_idx, v_mid) = by_key("v-mid");
+        let (v_bot_idx, v_bot) = by_key("v-bottom");
+        assert!((v_mid.rect[1] - (v_top.rect[1] + v_top.rect[3])).abs() < 0.5);
+        assert!((v_bot.rect[1] - (v_mid.rect[1] + v_mid.rect[3])).abs() < 0.5);
+        let v_divs: Vec<_> = els
+            .iter()
+            .filter(|e| e.path.starts_with(&v_group.path) && (e.rect[3] - 1.0).abs() < 0.2)
+            .collect();
+        assert_eq!(v_divs.len(), 2, "expected 2 vertical dividers");
+        for (div, target) in v_divs.into_iter().zip([v_mid, v_bot]) {
+            let expected_w = target.rect[2] * 0.5;
+            assert!(
+                div.rect[2] > 10.0 && (div.rect[2] - expected_w).abs() < 0.75,
+                "vertical divider width was {}, expected ~{expected_w}",
+                div.rect[2]
+            );
+            assert!(
+                (div.rect[0] - (target.rect[0] + target.rect[2] * 0.25)).abs() < 0.75,
+                "vertical divider x was {}, expected ~{}",
+                div.rect[0],
+                target.rect[0] + target.rect[2] * 0.25
+            );
+            assert!((div.rect[1] - target.rect[1]).abs() < 0.5, "{div:?}");
+        }
+
+        // Grouped Outline members emit collapsed border_sides without inset ring; lone keeps ring.
+        let border_widths_for = |idx: usize| -> Option<[f32; 4]> {
+            snap.commands.iter().find_map(|cmd| match cmd {
+                rune::PaintCommand::Border {
+                    element_index: Some(ei),
+                    widths,
+                    ..
+                } if *ei == idx => Some(*widths),
+                _ => None,
+            })
+        };
+        assert_eq!(border_widths_for(v_top_idx), Some([1.0, 1.0, 0.0, 1.0]));
+        assert_eq!(border_widths_for(v_mid_idx), Some([0.0, 1.0, 0.0, 1.0]));
+        assert_eq!(border_widths_for(v_bot_idx), Some([0.0, 1.0, 1.0, 1.0]));
+        assert!(v_top.border_color.is_some());
+        assert!(v_mid.border_color.is_some());
+        assert!(v_bot.border_color.is_some());
+
+        let (lone_idx, lone) = by_key("outline-lone");
+        assert!(lone.border_color.is_none(), "lone outline keeps inset ring");
+        assert_eq!(border_widths_for(lone_idx), None);
+
+        // separators(false) draws 0 dividers with flush seams.
+        let (_, ns_group) = by_key("no-sep");
+        let (_, ns_a) = by_key("ns-a");
+        let (_, ns_b) = by_key("ns-b");
+        assert!((ns_b.rect[0] - (ns_a.rect[0] + ns_a.rect[2])).abs() < 0.5);
+        assert_eq!(
+            els.iter()
+                .filter(|e| e.path.starts_with(&ns_group.path) && (e.rect[2] - 1.0).abs() < 0.2)
+                .count(),
+            0
+        );
+
+        // full_width(true) horizontal ButtonGroup stretches all 3 members equally.
+        let (_, fw_group) = by_key("full-w");
+        let (_, fw1) = by_key("fw-1");
+        let (_, fw2) = by_key("fw-2");
+        let (_, fw3) = by_key("fw-3");
+        let expected_each = fw_group.rect[2] / 3.0;
+        for member in [fw1, fw2, fw3] {
+            assert!(
+                (member.rect[2] - expected_each).abs() < 1.5,
+                "full_width member {:?} width was {}, expected ~{expected_each} (group={:?}, fw1={:?}, fw2={:?}, fw3={:?})",
+                member.key,
+                member.rect[2],
+                fw_group.rect,
+                fw1.rect,
+                fw2.rect,
+                fw3.rect
+            );
+        }
+        assert!((fw2.rect[0] - (fw1.rect[0] + fw1.rect[2])).abs() < 0.5);
+        assert!((fw3.rect[0] - (fw2.rect[0] + fw2.rect[2])).abs() < 0.5);
+    }
 }
 
 #[test]
