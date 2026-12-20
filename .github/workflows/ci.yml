@@ -40,6 +40,7 @@ jobs:
         uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
@@ -94,6 +95,11 @@ jobs:
         run: |
           python3 -m py_compile scripts/release.py
           python3 scripts/release.py check
+
+      - name: Check WebAssembly gallery (wasm32)
+        run: |
+          python3 -m py_compile scripts/build_wasm.py
+          cargo check --locked --target wasm32-unknown-unknown --bin rune-heroui-gallery
 
   macos:
     name: macOS (check + lib tests)

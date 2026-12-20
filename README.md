@@ -13,7 +13,7 @@ RuneHeroUI `0.18.0` ships as a **single Rust crate** (`rune-heroui`, edition `20
 - **AI agent files:** [`llms.txt`](llms.txt) ([raw endpoint](https://porabuild.com/runeheroui/llms.txt)) · [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) · [`docs/agents/`](docs/agents/workflow.md)
 - **API docs (rustdoc):** <https://porabuild.github.io/RuneHeroUI/> (auto-deployed from `main` via `.github/workflows/docs.yml`)
 - **CI:** parallel Linux (full gates, 66-component a11y/keyboard/reduced-motion sweep, 36-capture state parity), macOS, and Windows jobs (`.github/workflows/ci.yml`)
-- **Releases:** tag-driven `v*` or manual `workflow_dispatch` workflow publishing Linux (x64, ARM64), macOS, and Windows gallery binaries with `SHA256SUMS.txt` and build provenance attestations (`.github/workflows/release.yml`, prepared via `.github/workflows/prepare-release.yml`)
+- **Releases:** tag-driven `v*` or manual `workflow_dispatch` workflow publishing Linux (x64, ARM64), macOS, and Windows gallery binaries plus the WebAssembly bundle (`wasm32-web.tar.gz`) with `SHA256SUMS.txt` and build provenance attestations (`.github/workflows/release.yml`, prepared via `.github/workflows/prepare-release.yml`)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery-dark.png">

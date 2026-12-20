@@ -28,8 +28,8 @@ pub fn render(
             .width(310.0)
             .expanded("1")
             .item(
-                AccordionItem::new("1", "What is HeroGPUI?").content(
-                    Text::new("A faithful Rust port of HeroUI v3 for GPUI.")
+                AccordionItem::new("1", "What is RuneHeroUI?").content(
+                    Text::new("A Rust component library built on Rune and rune-kit.")
                         .size(TextSize::Sm)
                         .color(TextColor::Muted)
                         .wrap(true)

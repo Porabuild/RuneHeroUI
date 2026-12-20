@@ -16,6 +16,9 @@ mod ui;
 #[cfg(test)]
 mod tests;
 
+#[cfg(target_arch = "wasm32")]
+mod web;
+
 use rune::{App, AppSpec, Cx, El, Key, KeyEvent, Tx, col};
 use rune_heroui::kit;
 use rune_heroui::theme::to_kit;
@@ -307,5 +310,6 @@ pub fn build_app() -> App<GalleryState> {
 }
 
 fn main() {
+    #[cfg(not(target_arch = "wasm32"))]
     build_app().run();
 }

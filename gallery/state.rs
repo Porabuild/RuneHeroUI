@@ -552,6 +552,40 @@ impl GalleryState {
         self.command_palette_open = false;
         self.toasts.clear();
     }
+
+    /// Applies optional theme, category, tile, or state-scene overrides from query params or a host bridge.
+    pub fn apply_query(&mut self, theme: &str, category: &str, tile: &str, state_slug: &str) {
+        match theme {
+            "dark" => self.appearance = Some(Appearance::Dark),
+            "light" => self.appearance = Some(Appearance::Light),
+            "system" => self.appearance = None,
+            _ => {}
+        }
+
+        if !tile.is_empty() {
+            if let Some(&matched) = crate::tiles::TILE_SLUGS.iter().find(|&&slug| slug == tile) {
+                self.clear_overlays();
+                self.state_tile = None;
+                self.tile = Some(matched);
+            }
+        } else if !state_slug.is_empty() {
+            if let Some(&matched) = crate::tiles::STATE_SLUGS
+                .iter()
+                .find(|&&slug| slug == state_slug)
+            {
+                self.clear_overlays();
+                self.tile = None;
+                self.state_tile = Some(matched);
+            }
+        } else if !category.is_empty() {
+            if let Some(matched) = Category::ALL.into_iter().find(|c| c.id() == category) {
+                self.clear_overlays();
+                self.tile = None;
+                self.state_tile = None;
+                self.category = matched;
+            }
+        }
+    }
 }
 
 impl Default for GalleryState {

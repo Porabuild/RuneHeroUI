@@ -169,7 +169,7 @@ pub fn render(
                     ),
                 )
                 .child(
-                    text("Sign up to get started with HeroGPUI.")
+                    text("Sign up to get started with RuneHeroUI.")
                         .font(k.ty.ui)
                         .color(theme.colors.muted)
                         .wrap()
