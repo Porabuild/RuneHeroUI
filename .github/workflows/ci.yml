@@ -36,9 +36,10 @@ jobs:
             libwayland-dev \
             python3-pil
 
-      - name: Install Rust 1.100.0
-        uses: dtolnay/rust-toolchain@1.100.0
+      - name: Install Rust 1.100.1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: "1.100.1"
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
 
@@ -108,8 +109,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install Rust 1.100.0
-        uses: dtolnay/rust-toolchain@1.100.0
+      - name: Install Rust 1.100.1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.100.1"
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
@@ -130,8 +133,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install Rust 1.100.0
-        uses: dtolnay/rust-toolchain@1.100.0
+      - name: Install Rust 1.100.1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.100.1"
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
