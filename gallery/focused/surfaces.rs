@@ -227,8 +227,8 @@ fn card_demo(s: &GalleryState, k: &Kit) -> El {
 
 fn heroicon_demo(k: &Kit) -> El {
     let mut grid = col().key("focused-heroicon-grid").gap(10.0).items_center();
-    for chunk in HERO_ICONS.chunks(6) {
-        let mut r = wrap_row("focused-heroicon-row", 10.0).justify_center();
+    for (idx, chunk) in HERO_ICONS.chunks(6).enumerate() {
+        let mut r = wrap_row(&format!("focused-heroicon-row-{idx}"), 10.0).justify_center();
         for &(label, name) in chunk {
             r = r.child(
                 Surface::new()

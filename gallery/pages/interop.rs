@@ -162,7 +162,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                         .key("kit-badge-danger"),
                 )
                 .child(
-                    kit::Keybind::new(&["Cmd", "K"])
+                    kit::Keybind::new(&["⌘", "K"])
                         .build(k)
                         .key("kit-keybind-cmdk"),
                 ),

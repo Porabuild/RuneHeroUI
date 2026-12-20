@@ -374,3 +374,75 @@ fn date_picker_and_range_picker_escape_closes_popover() {
     assert!(!rt.state.range.is_open());
     assert_eq!(rt.state.range.value(), None);
 }
+
+#[test]
+fn time_field_and_date_picker_trailing_controls_align_flush_right() {
+    struct App {
+        time: TimeFieldState,
+        date: DateFieldState,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let tf = TimeField::new(&s.time)
+            .key("tf")
+            .label("Meeting time")
+            .width(Some(256.0))
+            .hour_cycle(HourCycle::H12)
+            .hide_steppers(false)
+            .on_edit(|s: &mut App| &mut s.time)
+            .build(k);
+        let dp = DatePicker::new(&s.date)
+            .key("dp")
+            .label("Due date")
+            .width(Some(256.0))
+            .on_edit(|s: &mut App| &mut s.date)
+            .build(k, &mut layer);
+        root(col().padding(8.0).gap(16.0).child(tf).child(dp), layer)
+    }
+
+    let app = App {
+        time: TimeFieldState::new(TimeValue::hm(9, 30)),
+        date: DateFieldState::new(DateValue::new(2026, 9, 5)),
+    };
+    let mut rt = Runtime::new(app, view, (320.0, 220.0), Env::new(false, 1.0));
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let els = rt.elements();
+    let tf_box = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("tf"))
+        .expect("tf box");
+    let tf_steppers = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("tf-steppers"))
+        .expect("tf steppers");
+    let tf_trailing_gap =
+        (tf_box.rect[0] + tf_box.rect[2]) - (tf_steppers.rect[0] + tf_steppers.rect[2]);
+    assert!(
+        tf_trailing_gap <= 16.0,
+        "TimeField steppers should sit flush right (gap={tf_trailing_gap}, box={:?}, steppers={:?})",
+        tf_box.rect,
+        tf_steppers.rect
+    );
+
+    let dp_box = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("dp"))
+        .expect("dp box");
+    let dp_picker = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("dp-picker"))
+        .expect("dp picker");
+    let dp_trailing_gap =
+        (dp_box.rect[0] + dp_box.rect[2]) - (dp_picker.rect[0] + dp_picker.rect[2]);
+    assert!(
+        dp_trailing_gap <= 16.0,
+        "DatePicker trigger should sit flush right (gap={dp_trailing_gap}, box={:?}, picker={:?})",
+        dp_box.rect,
+        dp_picker.rect
+    );
+}

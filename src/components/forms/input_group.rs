@@ -351,16 +351,25 @@ impl InputGroup {
             state,
         );
 
+        let width = self.width;
         let mut out = match self.role {
             InputGroupRole::Group => {
-                let mut g = row().w_full().role("group").child(styled);
+                let mut g = row().role("group").child(styled);
+                g = match width {
+                    Some(w) => g.w(w),
+                    None => g.w_full(),
+                };
                 if let Some(label) = self.label {
                     g = g.label(label);
                 }
                 g
             }
             InputGroupRole::Region => {
-                let mut g = row().w_full().role("region").child(styled);
+                let mut g = row().role("region").child(styled);
+                g = match width {
+                    Some(w) => g.w(w),
+                    None => g.w_full(),
+                };
                 if let Some(label) = self.label {
                     g = g.label(label);
                 }

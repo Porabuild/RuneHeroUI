@@ -322,6 +322,17 @@ impl InputOtp {
                 slot_focused,
                 slot_state,
             );
+            if !invalid
+                && !disabled
+                && !slot_focused
+                && self.variant == FieldVariant::Primary
+                && !theme.is_dark()
+                && theme.colors.field.border.a == 0.0
+            {
+                box_el = box_el
+                    .border_layout()
+                    .border(theme.layout.border_width, theme.colors.border);
+            }
             if !disabled {
                 let focus_key = self.key.clone();
                 box_el = box_el.hit().on_press(TxHandler::any(move |tx| {

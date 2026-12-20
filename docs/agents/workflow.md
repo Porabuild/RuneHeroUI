@@ -11,8 +11,9 @@ Read this guide before every implementation task.
   (`serde` feature).
 - `src/components/` — six modules (`display`, `buttons`, `forms`, `overlays`,
   `colors`, `dates`) plus shared `common.rs` helpers (`components` feature).
-- `gallery/` — `rune-heroui-gallery` binary with 25 shell scenes, 66
-  `tile:<slug>` scenes, 18 `state:<name>` scenes, and headless runtime tests.
+- `gallery/` — `rune-heroui-gallery` binary with 25 shell scenes, 69
+  `tile:<slug>` scenes, 18 `state:<name>` scenes, 70 `focused:<slug>` scenes,
+  and headless runtime tests.
 - `examples/` — runnable `hello`, `form`, `theme_switch`, and `workspace` examples.
 - `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, `build_wasm.py`
   (`[profile.wasm-release]`), `release.py`, and `sync_lucide.py`.

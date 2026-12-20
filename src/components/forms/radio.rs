@@ -231,12 +231,28 @@ impl RadioGroup {
             weight: 500.0,
             ..crate::components::common::control_font(k, self.size)
         };
+        let unchecked_fill = if theme.is_dark() {
+            theme.colors.default.color
+        } else {
+            theme.colors.field.background
+        };
+        let unchecked_border = if self.is_invalid && !self.is_disabled {
+            danger_ink(theme)
+        } else if theme.is_dark() {
+            theme.colors.border_tertiary()
+        } else {
+            theme.colors.border_secondary()
+        };
         themed.metrics.radio_look = Some(RadioLook {
             size: outer,
             dot_size: dot,
-            border_width: 0.0,
-            unchecked_fill: Some(theme.colors.default.color),
-            unchecked_border: Some(rune::Color::TRANSPARENT),
+            border_width: if self.is_invalid && !self.is_disabled {
+                crate::components::forms::INVALID_BORDER_WIDTH
+            } else {
+                theme.layout.border_width
+            },
+            unchecked_fill: Some(unchecked_fill),
+            unchecked_border: Some(unchecked_border),
             checked_fill: Some(fill),
             checked_border: Some(fill),
             dot_fill: Some(dot_fill),

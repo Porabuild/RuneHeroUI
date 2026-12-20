@@ -60,7 +60,6 @@ fn toggles_card(s: &GalleryState, k: &Kit) -> El {
                         .key("form-switch-beta")
                         .label("Vibrant palette")
                         .color(Color::Success)
-                        .size(Size::Sm)
                         .on_change(|st: &mut GalleryState, on: bool| st.form_switch_beta = on)
                         .build(k),
                 )
@@ -237,6 +236,7 @@ fn search_fieldset_card(s: &GalleryState, k: &Kit) -> El {
                                         .control(
                                             Input::new(&s.fieldset_street)
                                                 .key("fieldset-street")
+                                                .label("Street")
                                                 .on_edit(|st: &mut GalleryState| {
                                                     &mut st.fieldset_street
                                                 })
@@ -250,6 +250,7 @@ fn search_fieldset_card(s: &GalleryState, k: &Kit) -> El {
                                         .control(
                                             Input::new(&s.fieldset_city)
                                                 .key("fieldset-city")
+                                                .label("City")
                                                 .on_edit(|st: &mut GalleryState| {
                                                     &mut st.fieldset_city
                                                 })
@@ -374,28 +375,49 @@ fn input_cards(s: &GalleryState, k: &Kit) -> (El, El) {
                 .w_full()
                 .gap(16.0)
                 .flex_wrap()
+                .items_start()
                 .child(
-                    InputGroup::new(&s.form_domain)
-                        .key("form-input-group")
-                        .label("Subdomain")
-                        .description("Prefix and suffix addons inside one unified field shell.")
-                        .prefix_text("https://")
-                        .suffix_text(".runeheroui.dev")
-                        .width(340.0)
-                        .on_edit(|st: &mut GalleryState| &mut st.form_domain)
-                        .build(k),
+                    col().w(340.0).child(
+                        Field::new()
+                            .key("field-subdomain")
+                            .label("Subdomain")
+                            .description("Prefix and suffix addons inside one unified field shell.")
+                            .control(
+                                InputGroup::new(&s.form_domain)
+                                    .key("form-input-group")
+                                    .label("Subdomain")
+                                    .description(
+                                        "Prefix and suffix addons inside one unified field shell.",
+                                    )
+                                    .prefix_text("https://")
+                                    .suffix_text(".runeheroui.dev")
+                                    .width(340.0)
+                                    .on_edit(|st: &mut GalleryState| &mut st.form_domain)
+                                    .build(k),
+                            )
+                            .build(k),
+                    ),
                 )
                 .child(
-                    NumberField::new(&s.form_qty)
-                        .key("form-number-field")
-                        .label("Worker threads")
-                        .description("Integer stepper clamped to 1..=64.")
-                        .range(1.0..=64.0)
-                        .integer()
-                        .stepper(true)
-                        .width(Some(180.0))
-                        .on_edit(|st: &mut GalleryState| &mut st.form_qty)
-                        .build(k),
+                    col().w(200.0).child(
+                        Field::new()
+                            .key("field-qty")
+                            .label("Worker threads")
+                            .description("Integer stepper clamped to 1..=64.")
+                            .control(
+                                NumberField::new(&s.form_qty)
+                                    .key("form-number-field")
+                                    .label("Worker threads")
+                                    .description("Integer stepper clamped to 1..=64.")
+                                    .range(1.0..=64.0)
+                                    .integer()
+                                    .stepper(true)
+                                    .width(Some(180.0))
+                                    .on_edit(|st: &mut GalleryState| &mut st.form_qty)
+                                    .build(k),
+                            )
+                            .build(k),
+                    ),
                 ),
         )
         .child(

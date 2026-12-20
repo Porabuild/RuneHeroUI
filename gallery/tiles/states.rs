@@ -150,7 +150,7 @@ pub fn render(
         "toast-open" => {
             let items = vec![
                 ToastItem::new("st-toast-1", "Changes saved")
-                    .description("Synced 66 components to workspace.")
+                    .description("Synced 69 components to workspace.")
                     .color(Color::Success)
                     .action_label("Undo"),
                 ToastItem::new("st-toast-2", "Contrast warning")
