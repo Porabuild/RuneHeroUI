@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -78,10 +79,86 @@ WASM_OPT_FEATURES = (
 )
 
 
+MIN_WASM_OPT_VERSION = 119
+
+
+def wasm_opt_major_version(wasm_opt: str) -> int | None:
+    proc = subprocess.run([wasm_opt, "--version"], capture_output=True, text=True, check=False)
+    out = (proc.stdout or proc.stderr).strip()
+    match = re.search(r"\b(\d+)\b", out)
+    return int(match.group(1)) if match else None
+
+
+def _read_uleb(data: bytes, pos: int) -> tuple[int, int]:
+    val = 0
+    shift = 0
+    while True:
+        byte = data[pos]
+        pos += 1
+        val |= (byte & 0x7F) << shift
+        if not (byte & 0x80):
+            return val, pos
+        shift += 7
+
+
+def check_externref_table_export(wasm_path: Path) -> tuple[bool, str]:
+    data = wasm_path.read_bytes()
+    if len(data) < 8 or data[:4] != b"\x00asm":
+        return (False, "invalid wasm header")
+    pos = 8
+    tables: list[int] = []
+    externref_export_idx: int | None = None
+    while pos < len(data):
+        sec_id = data[pos]
+        pos += 1
+        size, pos = _read_uleb(data, pos)
+        end = pos + size
+        if sec_id == 4:  # Table section
+            count, p = _read_uleb(data, pos)
+            for _ in range(count):
+                elem_type = data[p]
+                p += 1
+                flags = data[p]
+                p += 1
+                _, p = _read_uleb(data, p)
+                if flags & 1:
+                    _, p = _read_uleb(data, p)
+                tables.append(elem_type)
+        elif sec_id == 7:  # Export section
+            count, p = _read_uleb(data, pos)
+            for _ in range(count):
+                nlen, p = _read_uleb(data, p)
+                name = data[p : p + nlen].decode("utf-8", "replace")
+                p += nlen
+                kind = data[p]
+                p += 1
+                idx, p = _read_uleb(data, p)
+                if kind == 1 and name == "__wbindgen_externrefs":
+                    externref_export_idx = idx
+        pos = end
+    if externref_export_idx is None:
+        return (True, "no __wbindgen_externrefs table export")
+    if externref_export_idx >= len(tables):
+        return (
+            False,
+            f"__wbindgen_externrefs export index {externref_export_idx} out of range (tables={len(tables)})",
+        )
+    elem = tables[externref_export_idx]
+    if elem != 0x6F:
+        return (
+            False,
+            f"__wbindgen_externrefs points to table {externref_export_idx} with elemtype 0x{elem:02x} (expected 0x6f externref)",
+        )
+    return (True, f"__wbindgen_externrefs -> table {externref_export_idx} (0x6f externref)")
+
+
 def validate_wasm(wasm_path: Path) -> tuple[bool, str]:
+    ok, msg = check_externref_table_export(wasm_path)
+    if not ok:
+        return (False, msg)
     node = shutil.which("node")
     if node is None:
-        return (True, "node not on PATH")
+        return (True, f"{msg}; node not on PATH")
     proc = subprocess.run(
         [
             node,
@@ -93,13 +170,22 @@ def validate_wasm(wasm_path: Path) -> tuple[bool, str]:
         text=True,
         check=False,
     )
-    return (proc.returncode == 0, (proc.stderr or proc.stdout).strip())
+    if proc.returncode != 0:
+        return (False, (proc.stderr or proc.stdout).strip())
+    return (True, msg)
 
 
 def optimize_wasm(wasm_path: Path) -> None:
     wasm_opt = shutil.which("wasm-opt")
     if not wasm_opt:
         print("note: wasm-opt not found on PATH; skipping -Oz pass", file=sys.stderr)
+        return
+    ver = wasm_opt_major_version(wasm_opt)
+    if ver is None or ver < MIN_WASM_OPT_VERSION:
+        print(
+            f"note: wasm-opt version {ver} < {MIN_WASM_OPT_VERSION}; skipping -Oz pass",
+            file=sys.stderr,
+        )
         return
     raw_bytes = wasm_path.read_bytes()
     raw_gz = len(gzip.compress(raw_bytes, compresslevel=9))
