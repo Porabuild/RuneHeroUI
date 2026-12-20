@@ -8,6 +8,7 @@ use rune_heroui::{
     TextSize, Variant,
 };
 
+use crate::focused::{FocusedDemo, StageAlign};
 use crate::state::{AccentPreset, Category, GalleryState};
 
 const RUNE_SHORT_REV: &str = "4e60bc8";
@@ -59,14 +60,80 @@ pub fn shell(s: &GalleryState, cx: &mut Cx<GalleryState>, k: &Kit, dark: bool, b
         .child(split)
 }
 
-/// Compact sidebar-free shell for focused `?component=<slug>` interactive embeds.
+fn focused_demo_stage(
+    cx: &Cx<GalleryState>,
+    k: &Kit,
+    slug: &str,
+    demo: FocusedDemo,
+    top_chrome: f32,
+) -> El {
+    let [top, _, bottom, _] = cx.safe_area();
+    let bottom = bottom.max(cx.keyboard_inset());
+    let (width, height) = cx.window_size();
+    let narrow = width < 640.0;
+    let pad_x = if narrow { 12.0 } else { 20.0 };
+    let pad_y = if narrow { 12.0 } else { 20.0 };
+    let inner_h = (height - top - bottom - top_chrome).max(0.0);
+
+    let stage_box = col()
+        .key(format!("focused-demo-{slug}"))
+        .w_full()
+        .min_h(inner_h)
+        .px(pad_x)
+        .py(pad_y)
+        .child(demo.body);
+    let aligned = match demo.align {
+        StageAlign::Center => stage_box.center(),
+        StageAlign::UpperCenter => stage_box.items_center().justify_start().pt(36.0),
+    };
+
+    col()
+        .key("focused-scroll")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
+        .child(aligned)
+        .scroll_bar(k)
+}
+
+/// Chromeless single-component stage for `?component=<slug>&embed=1` iframes.
+pub fn embedded_stage(
+    cx: &mut Cx<GalleryState>,
+    k: &Kit,
+    page_bg: rune::Color,
+    slug: &str,
+    demo: FocusedDemo,
+) -> El {
+    let [top, right, bottom, left] = cx.safe_area();
+    let bottom = bottom.max(cx.keyboard_inset());
+    let display_name = crate::pages::match_component(slug).map_or(slug, |(_, name, _)| name);
+    let stage = focused_demo_stage(cx, k, slug, demo, 0.0);
+
+    col()
+        .key("focused-root")
+        .role("main")
+        .label(display_name)
+        .w_full()
+        .h_full()
+        .pt(top)
+        .pr(right)
+        .pb(bottom)
+        .pl(left)
+        .fill(page_bg)
+        .child(stage)
+}
+
+/// Compact sidebar-free shell for standalone non-embedded `?component=<slug>` views.
 pub fn focused_shell(
     s: &GalleryState,
     cx: &mut Cx<GalleryState>,
     k: &Kit,
     dark: bool,
     slug: &str,
-    card: El,
+    demo: FocusedDemo,
 ) -> El {
     let [top, right, bottom, left] = cx.safe_area();
     let bottom = bottom.max(cx.keyboard_inset());
@@ -182,17 +249,7 @@ pub fn focused_shell(
         .child(title_group)
         .child(controls);
 
-    let stage = col()
-        .key("focused-scroll")
-        .w_full()
-        .grow(1.0)
-        .min_h(0.0)
-        .padding(if narrow { 12.0 } else { 20.0 })
-        .scroll(ScrollSpec {
-            stick_bottom: false,
-        })
-        .child(card)
-        .scroll_bar(k);
+    let stage = focused_demo_stage(cx, k, slug, demo, 47.0);
 
     col()
         .key("focused-root")

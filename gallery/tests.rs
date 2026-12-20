@@ -103,7 +103,11 @@ fn every_scene_renders_in_light_and_dark() {
 #[test]
 fn every_tile_scene_renders_at_624x361() {
     assert_eq!(crate::tiles::TILE_SLUGS.len(), 66);
-    for slug in crate::tiles::TILE_SLUGS {
+    assert_eq!(crate::tiles::EXTRA_TILE_SLUGS.len(), 3);
+    for slug in crate::tiles::TILE_SLUGS
+        .iter()
+        .chain(crate::tiles::EXTRA_TILE_SLUGS.iter())
+    {
         let scene_id = format!("tile:{slug}");
         let (_, setup) = SCENES
             .iter()
@@ -347,7 +351,7 @@ fn assert_finite_bounds(rt: &Runtime<GalleryState>, scene: &str, dark: bool) {
 }
 
 #[test]
-fn a11y_and_bounds_sweep_across_all_84_scenes() {
+fn a11y_and_bounds_sweep_across_all_87_scenes() {
     let mut unlabeled: Vec<(String, bool, String, String)> = Vec::new();
     let mut count = 0usize;
 
@@ -372,7 +376,7 @@ fn a11y_and_bounds_sweep_across_all_84_scenes() {
         }
     }
 
-    assert_eq!(count, 168, "expected 84 scenes x 2 themes = 168 mounts");
+    assert_eq!(count, 174, "expected 87 scenes x 2 themes = 174 mounts");
     assert!(
         unlabeled.is_empty(),
         "unlabeled interactive accessibility nodes found ({}): {unlabeled:#?}",
@@ -536,7 +540,7 @@ fn apply_query_routes_theme_tile_state_and_category() {
 #[test]
 fn focused_component_renders_all_69_slugs_cleanly() {
     assert_eq!(crate::pages::COMPONENT_SPECS.len(), 69);
-    let mut rt = build_app().headless_runtime((778.0, 480.0), Env::new(true, 1.0));
+    let mut rt = build_app().headless_runtime((726.0, 420.0), Env::new(true, 1.0));
     rt.update(|s, _| {
         s.embedded = true;
     });
@@ -551,37 +555,79 @@ fn focused_component_renders_all_69_slugs_cleanly() {
         assert_eq!(rt.state.category, expected_cat);
         assert!(
             find_el(&rt, "focused-root").is_some(),
-            "missing focused-root for `{slug}`"
+            "missing focused-root for `{slug}` ({display_name})"
         );
+        let demo_key = format!("focused-demo-{slug}");
+        let demo_el = find_el(&rt, &demo_key)
+            .unwrap_or_else(|| panic!("missing `{demo_key}` for `{slug}` ({display_name})"));
         assert!(
-            find_el(&rt, "focused-full-category").is_some(),
-            "missing focused-full-category for `{slug}`"
+            demo_el.rect[2] > 0.0 && demo_el.rect[3] > 0.0,
+            "zero-sized focused demo `{demo_key}`: {:?}",
+            demo_el.rect
         );
         assert!(
             find_el(&rt, "gallery-sidebar").is_none(),
-            "focused mode must omit sidebar for `{slug}`"
+            "embedded focused mode must omit sidebar for `{slug}`"
         );
         assert!(
-            find_el(&rt, "focused-component-chip").is_some(),
-            "missing focused chip for `{slug}` ({display_name})"
+            find_el(&rt, "gallery-topbar").is_none(),
+            "embedded focused mode must omit gallery topbar for `{slug}`"
+        );
+        assert!(
+            find_el(&rt, "focused-topbar").is_none(),
+            "embedded focused mode must omit focused topbar for `{slug}`"
+        );
+        assert!(
+            find_el(&rt, "focused-full-category").is_none(),
+            "embedded focused mode must omit Full category button for `{slug}`"
         );
     }
 
-    // Clicking "Full category" clears focused mode and stays on the component's category.
+    // Light-mode spot check for chromeless stage.
+    rt.update(|s, _| {
+        s.apply_query("light", "", "", "", "commandpalette");
+    });
+    settle(&mut rt);
+    assert!(find_el(&rt, "focused-demo-commandpalette").is_some());
+    assert!(find_el(&rt, "focused-topbar").is_none());
+
+    // Interactive chromeless smoke: CommandPalette opens on trigger click.
+    rt.update(|s, _| {
+        s.apply_query("dark", "", "", "", "commandpalette");
+    });
+    settle(&mut rt);
+    click_key(&mut rt, "trigger-command-palette");
+    assert!(rt.state.command_palette_open);
+    assert!(find_el(&rt, "gallery-command-palette-dialog").is_some());
+
+    // Interactive chromeless smoke: Button increments press count.
+    rt.update(|s, _| {
+        s.apply_query("dark", "", "", "", "button");
+    });
+    settle(&mut rt);
+    let before = rt.state.btn_presses;
+    click_key(&mut rt, "btn-Md-Primary");
+    assert_eq!(rt.state.btn_presses, before + 1);
+
+    // Strictly 1-to-1: Slider omits sibling ProgressBar/Meter elements.
     rt.update(|s, _| {
         s.apply_query("dark", "", "", "", "slider");
     });
     settle(&mut rt);
-    let btn = find_el(&rt, "focused-full-category").expect("full category button");
-    rt.pointer_down(
-        btn.rect[0] + btn.rect[2] * 0.5,
-        btn.rect[1] + btn.rect[3] * 0.5,
-    );
-    rt.pointer_up(
-        btn.rect[0] + btn.rect[2] * 0.5,
-        btn.rect[1] + btn.rect[3] * 0.5,
-    );
+    assert!(find_el(&rt, "focused-slider").is_some());
+    assert!(find_el(&rt, "focused-progress").is_none());
+    assert!(find_el(&rt, "form-progress").is_none());
+    assert!(find_el(&rt, "focused-meter").is_none());
+    assert!(find_el(&rt, "form-meter").is_none());
+
+    // Standalone (embedded=false) mode shows header and "Full category" escape button.
+    rt.update(|s, _| {
+        s.embedded = false;
+        s.apply_query("dark", "", "", "", "slider");
+    });
     settle(&mut rt);
+    assert!(find_el(&rt, "focused-topbar").is_some());
+    click_key(&mut rt, "focused-full-category");
     assert_eq!(rt.state.component, None);
     assert_eq!(rt.state.category, Category::Forms);
     assert!(find_el(&rt, "gallery-sidebar").is_some());

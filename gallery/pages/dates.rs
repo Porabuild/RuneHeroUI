@@ -10,15 +10,6 @@ use rune_heroui::{
 use crate::state::GalleryState;
 use crate::ui::{page_header, section_card};
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> Option<El> {
-    match slug {
-        "calendar" | "rangecalendar" => Some(calendars_card(s, k)),
-        "datefield" | "timefield" => Some(fields_card(s, k)),
-        "datepicker" | "daterangepicker" => Some(pickers_card(s, k, layer)),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let calendars_card = calendars_card(s, k);
     let fields_card = fields_card(s, k);

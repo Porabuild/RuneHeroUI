@@ -22,15 +22,6 @@ fn palette_colors() -> Vec<PickerColor> {
         .collect()
 }
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> Option<El> {
-    match slug {
-        "colorswatch" | "colorswatchpicker" => Some(swatches_card(s, k)),
-        "colorarea" | "colorslider" => Some(area_card(s, k)),
-        "colorfield" | "colorpicker" => Some(field_card(s, k, layer)),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let swatches_card = swatches_card(s, k);
     let area_card = area_card(s, k);

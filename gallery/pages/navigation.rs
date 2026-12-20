@@ -11,15 +11,6 @@ use rune_heroui::{
 use crate::state::{DEFAULT_TAGS, GalleryState};
 use crate::ui::{page_header, section_card, wrap_row};
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
-    match slug {
-        "tabs" => Some(tabs_card(s, k)),
-        "accordion" | "disclosure" => Some(accordions_card(s, k)),
-        "breadcrumbs" | "pagination" | "taggroup" => Some(wayfinding_card(s, k)),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit) -> El {
     let tabs_card = tabs_card(s, k);
     let accordions_card = accordions_card(s, k);

@@ -70,6 +70,56 @@ pub fn render(
                     .build(k),
             )
             .build(k),
+        "heroicon" => {
+            const ICONS: [(&str, IconName); 12] = [
+                ("Sparkles", IconName::Sparkles),
+                ("Rocket", IconName::Rocket),
+                ("ShieldCheck", IconName::ShieldCheck),
+                ("Palette", IconName::Palette),
+                ("Layers", IconName::Layers),
+                ("Search", IconName::Search),
+                ("Settings", IconName::Settings),
+                ("Terminal", IconName::Terminal),
+                ("Calendar", IconName::Calendar),
+                ("GitBranch", IconName::GitBranch),
+                ("Zap", IconName::Zap),
+                ("Globe", IconName::Globe),
+            ];
+            let mut grid = col().key("tile-heroicon").gap(12.0).items_center();
+            for chunk in ICONS.chunks(4) {
+                let mut r = row().gap(12.0).items_center();
+                for &(label, icon_name) in chunk {
+                    r = r.child(
+                        Surface::new()
+                            .key(format!("tile-heroicon-{label}"))
+                            .variant(Prominence::Secondary)
+                            .w(118.0)
+                            .padding(12.0)
+                            .gap(6.0)
+                            .child(
+                                row().w_full().justify_center().child(
+                                    HeroIcon::new(icon_name)
+                                        .size_px(20.0)
+                                        .role_color(Color::Accent)
+                                        .build(k),
+                                ),
+                            )
+                            .child(
+                                row().w_full().justify_center().child(
+                                    Text::new(label)
+                                        .size(TextSize::Xs)
+                                        .color(rune_heroui::TextColor::Muted)
+                                        .truncate(true)
+                                        .build(k),
+                                ),
+                            )
+                            .build(k),
+                    );
+                }
+                grid = grid.child(r);
+            }
+            grid
+        }
         "progresscircle" => ProgressCircle::new()
             .key("tile-progresscircle")
             .value(60.0)

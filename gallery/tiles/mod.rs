@@ -105,6 +105,18 @@ pub const TILE_SLUGS: &[&str] = &[
     "typography",
 ];
 
+/// Extra RuneHeroUI tile scenes outside the 66 HeroGPUI parity set (alphabetical).
+pub const EXTRA_TILE_SLUGS: &[&str] = &["commandpalette", "heroicon", "hovercard"];
+
+/// Resolves a tile slug from either the 66 parity tiles or the 3 extra RuneHeroUI tiles.
+pub fn match_tile_slug(slug: &str) -> Option<&'static str> {
+    TILE_SLUGS
+        .iter()
+        .chain(EXTRA_TILE_SLUGS.iter())
+        .copied()
+        .find(|&id| id == slug)
+}
+
 /// Renders the bare component tile for `slug` without gallery shell chrome.
 pub fn render_tile(slug: &str, s: &GalleryState, k: &Kit, dark: bool, layer: &mut Vec<El>) -> El {
     buttons::render(slug, s, k, dark, layer)

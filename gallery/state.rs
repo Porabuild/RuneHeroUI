@@ -584,7 +584,7 @@ impl GalleryState {
         }
 
         if !tile.is_empty() {
-            if let Some(&matched) = crate::tiles::TILE_SLUGS.iter().find(|&&slug| slug == tile) {
+            if let Some(matched) = crate::tiles::match_tile_slug(tile) {
                 self.clear_overlays();
                 self.state_tile = None;
                 self.tile = Some(matched);

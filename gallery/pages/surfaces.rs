@@ -42,20 +42,6 @@ const ICON_SHOWCASE: [(&str, IconName); 24] = [
     ("Info", IconName::Info),
 ];
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
-    match slug {
-        "surface" | "card" => Some(surface_card(k)),
-        "typography" => Some(typo_card(k)),
-        "separator" => Some(sep_card(k)),
-        "progresscircle" | "table" => Some(progress_table_card(s, k)),
-        "skeleton" | "spinner" | "scrollshadow" => Some(extras_cards(s, k).0),
-        "heroicon" => Some(extras_cards(s, k).1),
-        "alert" => Some(extras_cards(s, k).2),
-        "avatar" => Some(extras_cards(s, k).3),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit) -> El {
     let surface_card = surface_card(k);
     let typo_card = typo_card(k);

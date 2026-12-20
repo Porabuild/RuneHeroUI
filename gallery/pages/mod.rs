@@ -107,26 +107,6 @@ pub fn match_component(slug: &str) -> Option<(&'static str, &'static str, Catego
         .find(|(id, _, _)| *id == slug)
 }
 
-/// Renders the focused interactive section card for a single component doc slug.
-pub fn render_focused_component(
-    slug: &str,
-    s: &GalleryState,
-    k: &Kit,
-    layer: &mut Vec<El>,
-) -> Option<El> {
-    let (_, _, cat) = match_component(slug)?;
-    match cat {
-        Category::Surfaces => surfaces::render_component(slug, s, k),
-        Category::Buttons => buttons::render_component(slug, s, k),
-        Category::Navigation => navigation::render_component(slug, s, k),
-        Category::Forms => forms::render_component(slug, s, k),
-        Category::Overlays => overlays::render_component(slug, s, k, layer),
-        Category::Colors => colors::render_component(slug, s, k, layer),
-        Category::Dates => dates::render_component(slug, s, k, layer),
-        _ => None,
-    }
-}
-
 /// Renders the active category page body and appends page-owned overlays to `layer`.
 pub fn render_category(s: &GalleryState, k: &Kit, dark: bool, layer: &mut Vec<El>) -> El {
     match (s.category, s.subview) {

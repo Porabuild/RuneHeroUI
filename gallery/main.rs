@@ -8,6 +8,7 @@
 //! rune-heroui-gallery --scene overlays --theme light --tree overlays.json
 //! ```
 
+mod focused;
 mod pages;
 mod state;
 mod tiles;
@@ -228,6 +229,10 @@ const SCENES: &[Scene] = &[
     tile_scene!("toolbar"),
     tile_scene!("tooltip"),
     tile_scene!("typography"),
+    // 3 extra RuneHeroUI tile scenes (outside HeroGPUI's 66-tile parity set)
+    tile_scene!("commandpalette"),
+    tile_scene!("heroicon"),
+    tile_scene!("hovercard"),
     // 18 interactive/open/forced-state scenes (624×361)
     state_scene!("dropdown-open"),
     state_scene!("select-open"),
@@ -280,9 +285,13 @@ fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {
     }
 
     if let Some(slug) = s.component {
-        if let Some(card) = pages::render_focused_component(slug, s, &k, &mut layer) {
+        if let Some(demo) = focused::render(slug, s, &k, dark, &mut layer) {
             pages::mount_global_overlays(s, &k, dark, &mut layer);
-            let frame = ui::focused_shell(s, cx, &k, dark, slug, card);
+            let frame = if s.embedded {
+                ui::embedded_stage(cx, &k, theme.colors.background, slug, demo)
+            } else {
+                ui::focused_shell(s, cx, &k, dark, slug, demo)
+            };
             return kit::root(frame, layer);
         }
     }

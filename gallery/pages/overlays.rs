@@ -13,16 +13,6 @@ use rune_heroui::{
 use crate::state::GalleryState;
 use crate::ui::{page_header, section_card, wrap_row};
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> Option<El> {
-    match slug {
-        "modal" | "alertdialog" | "drawer" => Some(dialogs_card(s, k, layer)),
-        "popover" | "tooltip" | "hovercard" | "dropdown" => Some(anchored_card(s, k, layer)),
-        "select" | "combobox" | "autocomplete" => Some(pickers_card(s, k, layer)),
-        "toast" | "commandpalette" => Some(toasts_card(k)),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let status_banner = Alert::new("Overlay layer status")
         .key("overlays-status-alert")
