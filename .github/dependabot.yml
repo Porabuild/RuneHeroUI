@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # dtolnay/rust-toolchain pre-creates future Rust version refs (e.g. 1.120.0)
+      # before those releases exist; keep the action pinned to a master SHA and
+      # manage the Rust toolchain version via the explicit `toolchain:` input.
+      - dependency-name: "dtolnay/rust-toolchain"
 
   - package-ecosystem: "cargo"
     directory: "/"
