@@ -8,13 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.19.0] - 2026-12-20
 
+### Added
+
+- WebAssembly interactive gallery bundle (`gallery/web.rs`, `scripts/build_wasm.py`, `rune-heroui-gallery-0.19.0-wasm32-web.tar.gz` release asset) with Binaryen `version_133` optimization, externref table-export validation, V8 module validation, `--no-typescript`, preload hints, and pre-paint light-theme support (#7, #9).
+- Multi-view `examples/workspace.rs` console demonstrating sidebar navigation, `Tabs`, `SearchField`, `Select`, `Drawer`, `Modal`, `ToastRegion`, `CommandPalette`, and `kit::Table` with 6 scenes and 3 headless tests (#11).
+- Headless keyboard navigation and focus trap/return tests for `Modal`, `Drawer`, `Select`, `CommandPalette`, and `Tabs` (automatic, manual, disabled-skip, and vertical roving) (#11).
+- Optional `WEBSITE_DISPATCH_TOKEN`-gated `runeheroui-sync` repository dispatch step in `.github/workflows/release.yml` (#11).
+- Grouped Dependabot configuration by ecosystem (`github-actions`, `cargo`) with `dtolnay/rust-toolchain` ignored to prevent nonexistent future Rust version bumps (#7, #8, #10).
+
 ### Changed
 
-- feat: upgrade Rune to 4e60bc86, add keyboard/focus tests, workspace example, and optional website release dispatch (#11) (d997dd6)
-- chore(deps): group Dependabot updates by ecosystem (#10) (ca272f5)
-- ci: pin dtolnay/rust-toolchain master SHA with Rust 1.100.1 and ignore future refs in Dependabot (#8) (1589680)
-- polish: responsive embedded gallery topbar, clean copy, v2d290c8 footer, and WASM bundle polish (#9) (86d3708)
-- feat: wasm32 gallery bundle, CI check, Dependabot, and demo copy fixes (#7) (29d5b46)
+- Upgraded all pinned `anomalyco/rune` dependencies to `4e60bc86483a11f9d4e5e40501b5f5f6413e4e56` (`RUNE_SHORT_REV = "4e60bc8"`) and synced docs and agent guides (#11).
+- Enabled `Enter`/`Return` activation (`.press_on_return()`) on enabled option and item rows across `Select`, `CommandPalette`, `Dropdown`, `ComboBox`, and `Autocomplete` while preserving `Space` activation on `Select` triggers inside forms (#11).
+- Added responsive compact/narrow gallery shell and `?embed=1` mode, updated footer to `v<pkg> · Rune <rev>` (checked by `scripts/release.py`), cleaned up gallery copy across pages and tiles, and refreshed hero captures (#7, #9).
+- Pinned `dtolnay/rust-toolchain` across workflows to `master` SHA `d915a31d3cb64096b97269d1c7dd6373c82e7d31` with explicit `toolchain: "1.100.1"` (#8).
 
 ## [0.18.0] - 2026-12-19
 
