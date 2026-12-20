@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-20
+
+### Changed
+
+- feat(gallery): bump Rune to cd842ba, add Theme Studio bridge and focused state flags (#16) (686f2a2)
+
 ## [0.19.1] - 2026-12-20
 
 ### Changed
@@ -54,7 +60,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - OKLCH/OKLab theme engine (`Theme`, `ThemeBuilder`, `HeroTokens`, `Kit::with_ext` adapter), optional `serde` `ThemeDocument`, and 245 embedded Lucide icons (`lucide-static` v1.31.0).
 - Headless component gallery (`rune-heroui-gallery`) with 109 scenes, runnable examples (`hello`, `form`, `theme_switch`), 3-OS release binaries, `SHA256SUMS.txt`, and GitHub Pages rustdoc.
 
-[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.1...v0.18.0
