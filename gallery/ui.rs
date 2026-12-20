@@ -10,7 +10,7 @@ use rune_heroui::{
 
 use crate::state::{AccentPreset, Category, GalleryState};
 
-const RUNE_SHORT_REV: &str = "2d290c8";
+const RUNE_SHORT_REV: &str = "4e60bc8";
 
 /// Draws the gallery shell: top toolbar, sidebar navigation, and scrollable stage.
 pub fn shell(s: &GalleryState, cx: &mut Cx<GalleryState>, k: &Kit, dark: bool, body: El) -> El {

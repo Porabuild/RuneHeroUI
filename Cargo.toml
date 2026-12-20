@@ -24,10 +24,10 @@ keys-overlay = ["rune/keys-overlay"]
 [dependencies]
 # Pinned Rune git dependencies — every Rune crate shares this exact URL and rev.
 # Zero `[patch.crates-io]` entries are used.
-rune = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514", default-features = true }
-rune-headless = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514", optional = true }
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514", default-features = true, optional = true }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514", default-features = true, optional = true }
+rune = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = true }
+rune-headless = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", optional = true }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = true, optional = true }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = true, optional = true }
 
 # Optional serialization stack for the `serde` feature (`ThemeDocument`).
 serde = { version = "1.0", features = ["derive"], optional = true }
@@ -54,6 +54,11 @@ required-features = ["components"]
 [[example]]
 name = "theme_switch"
 path = "examples/theme_switch.rs"
+required-features = ["components"]
+
+[[example]]
+name = "workspace"
+path = "examples/workspace.rs"
 required-features = ["components"]
 
 [lints.rust]

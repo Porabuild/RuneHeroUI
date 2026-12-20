@@ -529,6 +529,7 @@ fn render_item(
     } else {
         row_el = row_el
             .focusable(true)
+            .press_on_return()
             .cursor(theme.layout.cursor_interactive);
         row_el = k.interactive_with(row_el, hover_bg, pressed_bg);
         row_el = apply_focus_ring(k, row_el, radius, false);

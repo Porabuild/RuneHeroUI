@@ -13,14 +13,14 @@ Read this guide before every implementation task.
   `colors`, `dates`) plus shared `common.rs` helpers (`components` feature).
 - `gallery/` — `rune-heroui-gallery` binary with 25 shell scenes, 66
   `tile:<slug>` scenes, 18 `state:<name>` scenes, and headless runtime tests.
-- `examples/` — runnable `hello`, `form`, and `theme_switch` examples.
+- `examples/` — runnable `hello`, `form`, `theme_switch`, and `workspace` examples.
 - `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, and
   `sync_lucide.py`.
 
 ## Project invariants
 
 1. Every Rune crate dependency in `Cargo.toml` shares the exact pinned git URL
-   and `rev = "2d290c880c392249b4452c8865fdda2c8ea63514"`, with zero
+   and `rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56"`, with zero
    `[patch.crates-io]` entries.
 2. Crate-wide `#![deny(unsafe_code)]` (via `[lints.rust]`), strict Clippy lints
    (`-D warnings`), and `#![warn(missing_docs)]` (`RUSTDOCFLAGS="-D warnings"`).

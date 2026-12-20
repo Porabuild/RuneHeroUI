@@ -13,8 +13,8 @@ parity scripts.
     `rune-kit-interop`, and 11 `*-open` overlay scenes)
   - 66 `tile:<slug>` scenes (`gallery/tiles/mod.rs`)
   - 18 `state:<name>` scenes for open overlays and forced interactive states
-- **Examples:** `examples/hello.rs`, `examples/form.rs`, and
-  `examples/theme_switch.rs`.
+- **Examples:** `examples/hello.rs`, `examples/form.rs`,
+  `examples/theme_switch.rs`, and `examples/workspace.rs`.
 
 ## Headless CLI flags
 

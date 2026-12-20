@@ -957,3 +957,381 @@ fn autocomplete_single_and_multiple_selection_with_filter() {
     assert!(!rt.state.open);
     assert_eq!(rt.state.closes, 2);
 }
+
+fn focused_key<S: 'static>(rt: &Runtime<S>) -> Option<String> {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.focused)
+        .and_then(|e| e.key)
+}
+
+fn press_key_mods<S: 'static>(rt: &mut Runtime<S>, key: Key, mods: Mods) {
+    rt.key(KeyEvent { key, mods });
+    settle(rt);
+}
+
+#[test]
+fn modal_focus_trap_tab_cycle_on_key_and_focus_return() {
+    struct App {
+        open: bool,
+        custom_keys: usize,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let bg = crate::components::Button::new("Background")
+            .key("bg-btn")
+            .build(k);
+        let trigger = Modal::new("fm")
+            .open(s.open)
+            .focus_return("launch-btn")
+            .title("Confirm action")
+            .child(
+                row()
+                    .gap(8.0)
+                    .child(
+                        crate::components::Button::new("Cancel")
+                            .key("modal-cancel")
+                            .on_press(|a: &mut App| a.open = false)
+                            .build(k),
+                    )
+                    .child(
+                        crate::components::Button::new("Apply")
+                            .key("modal-primary")
+                            .build(k),
+                    ),
+            )
+            .trigger(
+                crate::components::Button::new("Launch")
+                    .key("launch-btn")
+                    .on_press(|a: &mut App| a.open = true)
+                    .build(k),
+            )
+            .on_key(|a: &mut App, ev, _| {
+                if matches!(&ev.key, Key::Text(t) if t == "k") {
+                    a.custom_keys += 1;
+                    return true;
+                }
+                false
+            })
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(
+            col().w_full().h_full().gap(12.0).child(bg).child(trigger),
+            layer,
+        )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            custom_keys: 0,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "launch-btn");
+    assert!(rt.state.open);
+
+    // Tab forward repeatedly stays trapped inside the modal and never focuses bg-btn.
+    let mut visited = Vec::new();
+    for _ in 0..8 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("focus stays inside modal");
+        assert_ne!(fk, "bg-btn", "Tab leaked to background button");
+        assert_ne!(fk, "launch-btn", "Tab leaked to trigger behind modal");
+        visited.push(fk);
+    }
+    assert!(visited.iter().any(|k| k == "modal-cancel"));
+    assert!(visited.iter().any(|k| k == "modal-primary"));
+
+    // Shift+Tab also stays trapped inside the modal.
+    let shift = Mods {
+        shift: true,
+        ..Mods::default()
+    };
+    for _ in 0..6 {
+        press_key_mods(&mut rt, Key::Tab, shift);
+        let fk = focused_key(&rt).expect("focus stays inside modal on Shift+Tab");
+        assert_ne!(fk, "bg-btn", "Shift+Tab leaked to background button");
+        assert_ne!(fk, "launch-btn", "Shift+Tab leaked to trigger behind modal");
+    }
+
+    // Custom on_key handler receives key events inside the dialog.
+    press_key(&mut rt, Key::Text("k".to_owned()));
+    assert_eq!(rt.state.custom_keys, 1);
+
+    // Escape closes modal and returns focus to the trigger.
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+    settle(&mut rt);
+    assert_eq!(focused_key(&rt).as_deref(), Some("launch-btn"));
+}
+
+#[test]
+fn drawer_escape_focus_trap_and_focus_return() {
+    struct App {
+        open: bool,
+        dismissible: bool,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(true);
+        let mut layer = Vec::new();
+        let outside = crate::components::Button::new("Outside")
+            .key("outside-btn")
+            .build(k);
+        let trigger = Drawer::new("fd")
+            .open(s.open)
+            .dismissible(s.dismissible)
+            .focus_return("open-drawer")
+            .title("Inspector")
+            .child(
+                row()
+                    .gap(8.0)
+                    .child(
+                        crate::components::Button::new("Reset")
+                            .key("drawer-reset")
+                            .build(k),
+                    )
+                    .child(
+                        crate::components::Button::new("Save")
+                            .key("drawer-save")
+                            .build(k),
+                    ),
+            )
+            .trigger(
+                crate::components::Button::new("Open drawer")
+                    .key("open-drawer")
+                    .on_press(|a: &mut App| a.open = true)
+                    .build(k),
+            )
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(
+            col()
+                .w_full()
+                .h_full()
+                .gap(12.0)
+                .child(outside)
+                .child(trigger),
+            layer,
+        )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            dismissible: true,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(true, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "open-drawer");
+    assert!(rt.state.open);
+
+    let mut visited = Vec::new();
+    for _ in 0..8 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("focus stays inside drawer");
+        assert_ne!(fk, "outside-btn", "Tab leaked outside drawer");
+        assert_ne!(fk, "open-drawer", "Tab leaked to trigger behind drawer");
+        visited.push(fk);
+    }
+    assert!(visited.iter().any(|k| k == "drawer-reset"));
+    assert!(visited.iter().any(|k| k == "drawer-save"));
+
+    // Escape closes drawer and returns focus to open-drawer.
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+    settle(&mut rt);
+    assert_eq!(focused_key(&rt).as_deref(), Some("open-drawer"));
+
+    // Non-dismissible drawer blocks Escape.
+    rt.update(|s, _| {
+        s.open = true;
+        s.dismissible = false;
+    });
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+}
+
+#[test]
+fn select_keyboard_open_tab_skip_disabled_and_escape() {
+    struct App {
+        open: bool,
+        selected: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let sel = Select::new("sel")
+            .label("Environment")
+            .open(s.open)
+            .selected(s.selected.as_deref())
+            .options([
+                SelectOption::new("dev", "Development"),
+                SelectOption::new("locked", "Locked").disabled(true),
+                SelectOption::new("prod", "Production"),
+            ])
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_select(|a: &mut App, val| a.selected = Some(val.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(sel), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            selected: None,
+            closes: 0,
+        },
+        view,
+        (600.0, 400.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    // Focus trigger via Tab and open via Space.
+    press_key(&mut rt, Key::Tab);
+    assert_eq!(focused_key(&rt).as_deref(), Some("sel-field"));
+    press_key(&mut rt, Key::Text(" ".to_owned()));
+    assert!(rt.state.open);
+    assert!(find_el(&rt, "sel-content").is_some());
+
+    // Tabbing through options visits enabled options and skips disabled "locked".
+    let mut visited = Vec::new();
+    for _ in 0..4 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("option focused");
+        assert_ne!(fk, "sel-option-locked", "disabled option must be skipped");
+        visited.push(fk);
+        if visited.last().map(String::as_str) == Some("sel-option-prod") {
+            break;
+        }
+    }
+    assert_eq!(focused_key(&rt).as_deref(), Some("sel-option-prod"));
+
+    // Enter selects the focused option and closes the listbox.
+    press_key(&mut rt, Key::Enter);
+    assert_eq!(rt.state.selected.as_deref(), Some("prod"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    // Reopen and press Escape: closes cleanly without mutating selection.
+    rt.update(|s, _| s.open = true);
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.selected.as_deref(), Some("prod"));
+    assert_eq!(rt.state.closes, 2);
+}
+
+#[test]
+fn command_palette_autofocus_typing_keyboard_execute_and_escape() {
+    struct App {
+        open: bool,
+        query: TextEdit,
+        ran: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(true);
+        let mut layer = Vec::new();
+        CommandPalette::new("cmd", &s.query)
+            .open(s.open)
+            .group(CommandGroup::new(
+                "Commands",
+                [
+                    CommandItem::new("disabled", "Deploy Disabled").disabled(true),
+                    CommandItem::new("deploy", "Deploy Release"),
+                    CommandItem::new("theme", "Toggle Theme"),
+                ],
+            ))
+            .on_edit(|a: &mut App| &mut a.query)
+            .on_select(|a: &mut App, id| a.ran = Some(id.to_owned()))
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(col().w_full().h_full(), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            query: TextEdit::new(""),
+            ran: None,
+            closes: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(true, 1.0),
+    );
+    settle(&mut rt);
+
+    // Autofocus lands inside the search input on mount.
+    assert_eq!(focused_key(&rt).as_deref(), Some("cmd-input"));
+
+    // Typing filters the results list directly.
+    for ch in "deploy".chars() {
+        press_key(&mut rt, Key::Text(ch.to_string()));
+    }
+    assert_eq!(rt.state.query.text, "deploy");
+    assert!(find_el(&rt, "cmd-item-deploy").is_some());
+    assert!(find_el(&rt, "cmd-item-theme").is_none());
+
+    // Tab skips disabled items and reaches the enabled match.
+    for _ in 0..4 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("focus inside command palette");
+        assert_ne!(fk, "cmd-item-disabled", "disabled command must be skipped");
+        if fk == "cmd-item-deploy" {
+            break;
+        }
+    }
+    assert_eq!(focused_key(&rt).as_deref(), Some("cmd-item-deploy"));
+
+    // Enter executes the focused command and closes the palette.
+    press_key(&mut rt, Key::Enter);
+    assert_eq!(rt.state.ran.as_deref(), Some("deploy"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    // Reopen and Escape closes while search input is focused.
+    rt.update(|s, _| s.open = true);
+    settle(&mut rt);
+    assert_eq!(focused_key(&rt).as_deref(), Some("cmd-input"));
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}
