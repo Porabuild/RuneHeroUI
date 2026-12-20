@@ -54,6 +54,8 @@ fn alertdialog_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                 .key("trigger-alert-dialog")
                 .variant(Variant::DangerSoft)
                 .leading_icon(IconName::Trash2)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| st.alert_dialog_open = true)
                 .build(k),
         )
@@ -89,6 +91,8 @@ fn commandpalette_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("trigger-command-palette")
                         .variant(Variant::Primary)
                         .leading_icon(IconName::Search)
+                        .is_disabled(s.focused_disabled)
+                        .is_pending(s.focused_pending)
                         .on_press(|st: &mut GalleryState| {
                             st.command_palette_open = true;
                             st.overlay_last_event = "Opened CommandPalette".to_owned();
@@ -138,6 +142,8 @@ fn drawer_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                 .key("trigger-drawer")
                 .variant(Variant::Secondary)
                 .leading_icon(IconName::PanelRight)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| st.drawer_open = true)
                 .build(k),
         )
@@ -158,6 +164,7 @@ fn drawer_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                     Variant::Ghost
                 })
                 .size(Size::Sm)
+                .is_disabled(s.focused_disabled)
                 .on_press(move |st: &mut GalleryState| {
                     st.drawer_side = side;
                 })
@@ -230,6 +237,8 @@ fn modal_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                 .key("trigger-modal")
                 .variant(Variant::Primary)
                 .leading_icon(IconName::Maximize2)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| st.modal_open = true)
                 .build(k),
         )
@@ -260,6 +269,8 @@ fn toast_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("ftoast-success")
                         .variant(Variant::Primary)
                         .leading_icon(IconName::CircleCheck)
+                        .is_disabled(s.focused_disabled)
+                        .is_pending(s.focused_pending)
                         .on_press(|st: &mut GalleryState| {
                             st.push_toast(
                                 "Snapshot captured",
@@ -274,6 +285,8 @@ fn toast_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("ftoast-warning")
                         .variant(Variant::Secondary)
                         .leading_icon(IconName::TriangleAlert)
+                        .is_disabled(s.focused_disabled)
+                        .is_pending(s.focused_pending)
                         .on_press(|st: &mut GalleryState| {
                             st.push_toast(
                                 "Theme contrast check",
@@ -288,6 +301,8 @@ fn toast_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("ftoast-danger")
                         .variant(Variant::DangerSoft)
                         .leading_icon(IconName::CircleX)
+                        .is_disabled(s.focused_disabled)
+                        .is_pending(s.focused_pending)
                         .on_press(|st: &mut GalleryState| {
                             st.push_toast(
                                 "Connection dropped",
@@ -315,6 +330,8 @@ fn tooltip_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
             .key("trigger-tooltip")
             .variant(Variant::Tertiary)
             .leading_icon(IconName::Info)
+            .is_disabled(s.focused_disabled)
+            .is_pending(s.focused_pending)
             .on_press(|st: &mut GalleryState| st.tooltip_open = !st.tooltip_open)
             .build(k),
         )
@@ -327,6 +344,8 @@ fn autocomplete_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .placeholder("Select a language…")
         .width(260.0)
         .open(s.autocomplete_open)
+        .disabled(s.focused_disabled)
+        .invalid(s.focused_invalid)
         .selected(s.autocomplete_value.as_deref())
         .options([
             AutocompleteOption::new("rust", "Rust"),
@@ -350,6 +369,8 @@ fn combobox_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .placeholder("Type to filter presets…")
         .width(260.0)
         .open(s.combobox_open)
+        .disabled(s.focused_disabled)
+        .invalid(s.focused_invalid)
         .selected(s.combobox_value.as_deref())
         .options([
             ComboBoxOption::new("blue", "Default Blue")
@@ -379,12 +400,14 @@ fn combobox_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
 fn dropdown_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let dd = Dropdown::new("demo-dropdown")
         .open(s.dropdown_open)
+        .disabled(s.focused_disabled)
         .label("Document actions")
         .trigger(
             Button::new("Open Dropdown")
                 .key("trigger-dropdown")
                 .variant(Variant::Secondary)
                 .trailing_icon(IconName::ChevronDown)
+                .is_disabled(s.focused_disabled)
                 .build(k),
         )
         .section(
@@ -440,6 +463,8 @@ fn hovercard_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                 .key("trigger-hover-card")
                 .variant(Variant::Outline)
                 .leading_icon(IconName::CircleUser)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| st.hover_card_open = !st.hover_card_open)
                 .build(k),
         )
@@ -488,6 +513,8 @@ fn popover_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
             Button::new("Toggle Popover")
                 .key("trigger-popover")
                 .variant(Variant::Outline)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| st.popover_open = !st.popover_open)
                 .build(k),
         )
@@ -516,6 +543,8 @@ fn select_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .description("Anchored listbox sharing field shells.")
         .width(260.0)
         .open(s.select_open)
+        .disabled(s.focused_disabled)
+        .invalid(s.focused_invalid)
         .selected(s.select_value.as_deref())
         .options([
             SelectOption::new("rust", "Rune Native")

@@ -32,6 +32,7 @@ fn calendar_demo(s: &GalleryState, k: &Kit, today: DateValue) -> El {
     Calendar::new(&s.date_cal_state)
         .key("focused-calendar")
         .today(today)
+        .is_disabled(s.focused_disabled)
         .footer(text(footer).font(k.ty.ui).color(k.c.text_muted))
         .on_edit(|st: &mut GalleryState| &mut st.date_cal_state)
         .build(k)
@@ -45,6 +46,7 @@ fn range_calendar_demo(s: &GalleryState, k: &Kit, today: DateValue) -> El {
     RangeCalendar::new(&s.date_range_cal_state)
         .key("focused-range-calendar")
         .today(today)
+        .is_disabled(s.focused_disabled)
         .footer(text(footer).font(k.ty.ui).color(k.c.text_muted))
         .on_edit(|st: &mut GalleryState| &mut st.date_range_cal_state)
         .on_select_range(|st: &mut GalleryState, _range: DateRange| {
@@ -59,6 +61,8 @@ fn datefield_demo(s: &GalleryState, k: &Kit) -> El {
         .label("Start date")
         .description("MM/DD/YYYY — type digits or use arrow keys.")
         .width(Some(260.0))
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_edit(|st: &mut GalleryState| &mut st.date_field_state)
         .build(k)
 }
@@ -71,6 +75,8 @@ fn timefield_demo(s: &GalleryState, k: &Kit) -> El {
         .width(Some(260.0))
         .hour_cycle(HourCycle::H12)
         .hide_steppers(false)
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_edit(|st: &mut GalleryState| &mut st.time_field_state)
         .on_change(|_st: &mut GalleryState, _val: Option<TimeValue>| {})
         .build(k)
@@ -82,6 +88,8 @@ fn datepicker_demo(s: &GalleryState, k: &Kit, today: DateValue, layer: &mut Vec<
         .label("Due date")
         .width(Some(260.0))
         .today(today)
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_edit(|st: &mut GalleryState| &mut st.date_picker_field)
         .build(k, layer)
 }
@@ -92,6 +100,8 @@ fn daterangepicker_demo(s: &GalleryState, k: &Kit, today: DateValue, layer: &mut
         .label("Trip dates")
         .width(Some(320.0))
         .today(today)
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_edit(|st: &mut GalleryState| &mut st.date_range_picker_state)
         .build(k, layer)
 }

@@ -11,7 +11,15 @@ use rune_heroui::{
 use crate::focused::{FocusedDemo, StageAlign};
 use crate::state::{AccentPreset, Category, GalleryState};
 
-const RUNE_SHORT_REV: &str = "4e60bc8";
+const RUNE_SHORT_REV: &str = "cd842ba";
+
+fn focused_display_name(slug: &str) -> &str {
+    if slug == "theme-preview" {
+        "Theme Studio"
+    } else {
+        crate::pages::match_component(slug).map_or(slug, |(_, name, _)| name)
+    }
+}
 
 /// Draws the gallery shell: top toolbar, sidebar navigation, and scrollable stage.
 pub fn shell(s: &GalleryState, cx: &mut Cx<GalleryState>, k: &Kit, dark: bool, body: El) -> El {
@@ -109,7 +117,7 @@ pub fn embedded_stage(
 ) -> El {
     let [top, right, bottom, left] = cx.safe_area();
     let bottom = bottom.max(cx.keyboard_inset());
-    let display_name = crate::pages::match_component(slug).map_or(slug, |(_, name, _)| name);
+    let display_name = focused_display_name(slug);
     let stage = focused_demo_stage(cx, k, slug, demo, 0.0);
 
     col()
@@ -139,7 +147,7 @@ pub fn focused_shell(
     let bottom = bottom.max(cx.keyboard_inset());
     let width = cx.window_size().0;
     let narrow = width < 640.0;
-    let display_name = crate::pages::match_component(slug).map_or(slug, |(_, name, _)| name);
+    let display_name = focused_display_name(slug);
 
     let mut presets = row()
         .key("focused-accent-presets")
@@ -167,7 +175,10 @@ pub fn focused_shell(
                 .is_icon_only(true)
                 .leading(dot)
                 .help(preset.label())
-                .on_press(move |st: &mut GalleryState| st.accent = preset)
+                .on_press(move |st: &mut GalleryState| {
+                    st.custom_theme = None;
+                    st.accent = preset;
+                })
                 .build(k),
         );
     }
@@ -367,7 +378,10 @@ fn topbar(s: &GalleryState, k: &Kit, dark: bool, compact: bool, narrow: bool) ->
                 .is_icon_only(true)
                 .leading(dot)
                 .help(preset.label())
-                .on_press(move |st: &mut GalleryState| st.accent = preset)
+                .on_press(move |st: &mut GalleryState| {
+                    st.custom_theme = None;
+                    st.accent = preset;
+                })
                 .build(k)
         } else {
             Button::new(preset.label())
@@ -375,7 +389,10 @@ fn topbar(s: &GalleryState, k: &Kit, dark: bool, compact: bool, narrow: bool) ->
                 .variant(variant)
                 .size(Size::Sm)
                 .leading(dot)
-                .on_press(move |st: &mut GalleryState| st.accent = preset)
+                .on_press(move |st: &mut GalleryState| {
+                    st.custom_theme = None;
+                    st.accent = preset;
+                })
                 .build(k)
         };
         presets = presets.child(btn);

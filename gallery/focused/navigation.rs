@@ -31,6 +31,7 @@ fn accordion_demo(s: &GalleryState, k: &Kit) -> El {
         Accordion::new("focused-accordion")
             .variant(AccordionVariant::Surface)
             .multiple(true)
+            .is_disabled(s.focused_disabled)
             .expanded_keys(&s.nav_accordion_open)
             .item(
                 AccordionItem::new("what", "How does hybrid rune-kit theming work?")
@@ -93,6 +94,7 @@ fn breadcrumbs_demo(s: &GalleryState, k: &Kit) -> El {
         .child(
             Breadcrumbs::new("focused-breadcrumbs")
                 .label("Repository path")
+                .is_disabled(s.focused_disabled)
                 .item(BreadcrumbItem::new("home", "Home").leading_icon(IconName::House))
                 .item(BreadcrumbItem::new("crates", "Crates"))
                 .item(BreadcrumbItem::new("components", "Components"))
@@ -114,6 +116,7 @@ fn disclosure_demo(s: &GalleryState, k: &Kit) -> El {
     col().w(440.0).max_w_full().child(
         Disclosure::new("focused-disclosure", "Show runtime notes")
             .is_expanded(s.nav_disclosure_open)
+            .is_disabled(s.focused_disabled)
             .leading_icon(IconName::Info)
             .content(
                 Text::new(
@@ -134,6 +137,7 @@ fn disclosure_demo(s: &GalleryState, k: &Kit) -> El {
 fn pagination_demo(s: &GalleryState, k: &Kit) -> El {
     Pagination::new("focused-pagination", s.nav_page, 12)
         .summary(format!("Page {} of 12", s.nav_page))
+        .is_disabled(s.focused_disabled)
         .on_change(|st: &mut GalleryState, page: usize| {
             st.nav_page = page;
         })
@@ -144,6 +148,7 @@ fn tabs_demo(s: &GalleryState, k: &Kit) -> El {
     let primary_tabs = Tabs::new("focused-tabs-primary")
         .label("Workspace sections")
         .variant(TabsVariant::Primary)
+        .is_disabled(s.focused_disabled)
         .selected(&s.nav_tab_primary)
         .tab(
             TabItem::new("overview", "Overview")
@@ -188,6 +193,7 @@ fn tabs_demo(s: &GalleryState, k: &Kit) -> El {
     let secondary_tabs = Tabs::new("focused-tabs-secondary")
         .label("Token groups")
         .variant(TabsVariant::Secondary)
+        .is_disabled(s.focused_disabled)
         .selected(&s.nav_tab_secondary)
         .tab(
             TabItem::new("tokens", "Color Tokens").panel(
@@ -227,6 +233,7 @@ fn taggroup_demo(s: &GalleryState, k: &Kit) -> El {
         .label("Filter tags")
         .selection_mode(SelectionMode::Multiple)
         .color(Color::Accent)
+        .is_disabled(s.focused_disabled)
         .selected(&s.nav_selected_tags)
         .on_select(|st: &mut GalleryState, id: &str| {
             if let Some(pos) = st.nav_selected_tags.iter().position(|t| t == id) {
@@ -252,6 +259,7 @@ fn taggroup_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("focused-restore-tags")
                 .variant(Variant::Ghost)
                 .size(Size::Sm)
+                .is_disabled(s.focused_disabled)
                 .on_press(|st: &mut GalleryState| {
                     st.nav_tags = DEFAULT_TAGS.to_vec();
                 })

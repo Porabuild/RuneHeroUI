@@ -205,6 +205,65 @@ pub const DEFAULT_CHIPS: [&str; 4] = ["Rust 1.100", "Rune", "HeroUI v3", "OKLCH"
 /// Default removable tags shown on the Navigation page.
 pub const DEFAULT_TAGS: [&str; 5] = ["Design", "Rust", "Desktop", "A11y", "Themes"];
 
+/// Live custom theme overrides applied by the Theme Studio host bridge.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CustomThemeSpec {
+    pub l: f32,
+    pub c: f32,
+    pub h: f32,
+    pub radius: f32,
+    pub border_width: f32,
+    pub vibrant: bool,
+}
+
+impl Default for CustomThemeSpec {
+    fn default() -> Self {
+        Self {
+            l: 0.62,
+            c: 0.21,
+            h: 253.0,
+            radius: 8.0,
+            border_width: 1.0,
+            vibrant: false,
+        }
+    }
+}
+
+impl CustomThemeSpec {
+    /// Clamps overrides into finite, visually safe ranges.
+    pub fn sanitized(self) -> Self {
+        let base = Self::default();
+        Self {
+            l: if self.l.is_finite() {
+                self.l.clamp(0.0, 1.0)
+            } else {
+                base.l
+            },
+            c: if self.c.is_finite() {
+                self.c.clamp(0.0, 0.4)
+            } else {
+                base.c
+            },
+            h: if self.h.is_finite() {
+                self.h.rem_euclid(360.0)
+            } else {
+                base.h
+            },
+            radius: if self.radius.is_finite() {
+                self.radius.clamp(0.0, 32.0)
+            } else {
+                base.radius
+            },
+            border_width: if self.border_width.is_finite() {
+                self.border_width.clamp(0.0, 8.0)
+            } else {
+                base.border_width
+            },
+            vibrant: self.vibrant,
+        }
+    }
+}
+
 /// Complete interactive application state for the RuneHeroUI Gallery.
 pub struct GalleryState {
     // Shell & theming
@@ -216,6 +275,10 @@ pub struct GalleryState {
     /// `None` follows `cx.system_dark()` so `--theme light|dark` works automatically.
     pub appearance: Option<Appearance>,
     pub accent: AccentPreset,
+    pub custom_theme: Option<CustomThemeSpec>,
+    pub focused_disabled: bool,
+    pub focused_invalid: bool,
+    pub focused_pending: bool,
     pub embedded: bool,
 
     // Overview
@@ -360,6 +423,10 @@ impl GalleryState {
             component: None,
             appearance: None,
             accent: AccentPreset::DefaultBlue,
+            custom_theme: None,
+            focused_disabled: false,
+            focused_invalid: false,
+            focused_pending: false,
             embedded: false,
 
             overview_notifications: true,
@@ -537,12 +604,116 @@ impl GalleryState {
         );
     }
 
-    /// Resets scene-critical overlay, subview, and tile flags before switching scenes.
+    /// Builds the active [`Theme`], applying [`Self::custom_theme`] when present.
+    pub fn build_theme(&self, dark: bool) -> Theme {
+        if let Some(spec) = self.custom_theme {
+            let spec = spec.sanitized();
+            let base = if dark { Theme::dark() } else { Theme::light() };
+            Theme::builder("custom-studio", base)
+                .accent(oklch(spec.l, spec.c, spec.h))
+                .radius(spec.radius)
+                .border_width(spec.border_width)
+                .vibrant_palette(spec.vibrant)
+                .build()
+        } else {
+            self.accent.build_theme(dark)
+        }
+    }
+
+    /// Applies partial Theme Studio overrides (`runeheroui:set-theme-doc`).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors the flat JS postMessage bridge payload without requiring serde"
+    )]
+    pub fn apply_theme_doc(
+        &mut self,
+        dark: Option<bool>,
+        reset: bool,
+        l: Option<f32>,
+        c: Option<f32>,
+        h: Option<f32>,
+        radius: Option<f32>,
+        border_width: Option<f32>,
+        vibrant: Option<bool>,
+    ) {
+        if let Some(is_dark) = dark {
+            self.appearance = Some(if is_dark {
+                Appearance::Dark
+            } else {
+                Appearance::Light
+            });
+        }
+        if reset {
+            self.custom_theme = None;
+            return;
+        }
+        if l.is_some()
+            || c.is_some()
+            || h.is_some()
+            || radius.is_some()
+            || border_width.is_some()
+            || vibrant.is_some()
+        {
+            let mut spec = self.custom_theme.unwrap_or_default();
+            if let Some(v) = l.filter(|v| v.is_finite()) {
+                spec.l = v;
+            }
+            if let Some(v) = c.filter(|v| v.is_finite()) {
+                spec.c = v;
+            }
+            if let Some(v) = h.filter(|v| v.is_finite()) {
+                spec.h = v;
+            }
+            if let Some(v) = radius.filter(|v| v.is_finite()) {
+                spec.radius = v;
+            }
+            if let Some(v) = border_width.filter(|v| v.is_finite()) {
+                spec.border_width = v;
+            }
+            if let Some(v) = vibrant {
+                spec.vibrant = v;
+            }
+            self.custom_theme = Some(spec.sanitized());
+        }
+    }
+
+    /// Selects a named accent preset (`runeheroui:set-accent`) and clears any custom theme.
+    pub fn apply_accent(&mut self, accent: &str) {
+        if let Some(preset) = AccentPreset::ALL.into_iter().find(|p| p.id() == accent) {
+            self.custom_theme = None;
+            self.accent = preset;
+        }
+    }
+
+    /// Updates live focused-component state flags (`runeheroui:set-state`).
+    pub fn apply_focused_state(
+        &mut self,
+        disabled: Option<bool>,
+        invalid: Option<bool>,
+        pending: Option<bool>,
+    ) {
+        if let Some(v) = disabled {
+            self.focused_disabled = v;
+        }
+        if let Some(v) = invalid {
+            self.focused_invalid = v;
+        }
+        if let Some(v) = pending {
+            self.focused_pending = v;
+        }
+    }
+
+    /// Resets scene-critical overlay, subview, tile, and focused state flags before switching scenes.
+    ///
+    /// Preserves `accent` and `custom_theme` so switching components keeps the chosen theme.
     pub fn clear_overlays(&mut self) {
         self.subview = SubView::Default;
         self.tile = None;
         self.state_tile = None;
         self.component = None;
+        self.focused_disabled = false;
+        self.focused_invalid = false;
+        self.focused_pending = false;
         self.modal_open = false;
         self.alert_dialog_open = false;
         self.drawer_open = false;
@@ -575,6 +746,11 @@ impl GalleryState {
         }
 
         if !component.is_empty() {
+            if component == "theme-preview" {
+                self.clear_overlays();
+                self.component = Some("theme-preview");
+                return;
+            }
             if let Some((slug, _, cat)) = crate::pages::match_component(component) {
                 self.clear_overlays();
                 self.category = cat;

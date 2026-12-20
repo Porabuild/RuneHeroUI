@@ -175,6 +175,7 @@ pub fn mount_global_overlays(s: &GalleryState, k: &Kit, dark: bool, layer: &mut 
                 st.toggle_appearance(dark);
             } else if let Some(preset_id) = id.strip_prefix("accent:") {
                 if let Some(preset) = AccentPreset::ALL.into_iter().find(|p| p.id() == preset_id) {
+                    st.custom_theme = None;
                     st.accent = preset;
                 }
             }
