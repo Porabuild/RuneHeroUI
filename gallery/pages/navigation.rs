@@ -11,7 +11,36 @@ use rune_heroui::{
 use crate::state::{DEFAULT_TAGS, GalleryState};
 use crate::ui::{page_header, section_card, wrap_row};
 
+pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
+    match slug {
+        "tabs" => Some(tabs_card(s, k)),
+        "accordion" | "disclosure" => Some(accordions_card(s, k)),
+        "breadcrumbs" | "pagination" | "taggroup" => Some(wayfinding_card(s, k)),
+        _ => None,
+    }
+}
+
 pub fn view(s: &GalleryState, k: &Kit) -> El {
+    let tabs_card = tabs_card(s, k);
+    let accordions_card = accordions_card(s, k);
+    let wayfinding_card = wayfinding_card(s, k);
+
+    col()
+        .key("page-navigation")
+        .w_full()
+        .gap(20.0)
+        .child(page_header(
+            "navigation-header",
+            "Navigation & Collections",
+            "Tabs, accordions, disclosures, breadcrumbs, pagination, and interactive tags.",
+            k,
+        ))
+        .child(tabs_card)
+        .child(accordions_card)
+        .child(wayfinding_card)
+}
+
+fn tabs_card(s: &GalleryState, k: &Kit) -> El {
     let primary_tabs = Tabs::new("nav-tabs-primary")
         .label("Workspace sections")
         .variant(TabsVariant::Primary)
@@ -84,7 +113,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         })
         .build(k);
 
-    let tabs_card = section_card(
+    section_card(
         "nav-tabs-card",
         "Tabs",
         "Primary pill-track and Secondary underline tabs built on rune_headless::Tabs.",
@@ -94,8 +123,10 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
             .child(primary_tabs)
             .child(secondary_tabs),
         k,
-    );
+    )
+}
 
+fn accordions_card(s: &GalleryState, k: &Kit) -> El {
     let accordion = Accordion::new("nav-accordion")
         .variant(AccordionVariant::Surface)
         .multiple(true)
@@ -168,7 +199,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         })
         .build(k);
 
-    let accordions_card = section_card(
+    section_card(
         "nav-accordion-card",
         "Accordion & Disclosure",
         "Multi-expand surface accordion alongside a standalone collapsible disclosure.",
@@ -191,23 +222,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                     .child(disclosure),
             ),
         k,
-    );
-
-    let wayfinding_card = wayfinding_card(s, k);
-
-    col()
-        .key("page-navigation")
-        .w_full()
-        .gap(20.0)
-        .child(page_header(
-            "navigation-header",
-            "Navigation & Collections",
-            "Tabs, accordions, disclosures, breadcrumbs, pagination, and interactive tags.",
-            k,
-        ))
-        .child(tabs_card)
-        .child(accordions_card)
-        .child(wayfinding_card)
+    )
 }
 
 /// Above-the-fold view showing `Breadcrumbs`, `Pagination`, and `TagGroup`.

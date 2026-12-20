@@ -26,8 +26,8 @@ keys-overlay = ["rune/keys-overlay"]
 # Zero `[patch.crates-io]` entries are used.
 rune = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = true }
 rune-headless = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", optional = true }
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = true, optional = true }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = true, optional = true }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = false, features = ["table"], optional = true }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56", default-features = false, features = ["table"], optional = true }
 
 # Optional serialization stack for the `serde` feature (`ThemeDocument`).
 serde = { version = "1.0", features = ["derive"], optional = true }
@@ -99,3 +99,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"

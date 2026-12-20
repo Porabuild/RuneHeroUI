@@ -325,3 +325,52 @@ fn date_range_picker_opens_commits_and_closes_popover() {
     assert_eq!(rt.state.range.value(), Some(DateRange::new(d1, d2)));
     assert_eq!(rt.state.changes, vec![Some(DateRange::new(d1, d2))]);
 }
+
+#[test]
+fn date_picker_and_range_picker_escape_closes_popover() {
+    struct App {
+        date: DateFieldState,
+        range: DateRangePickerState,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let dp = DatePicker::new(&s.date)
+            .key("esc-dp")
+            .label("Due date")
+            .on_edit(|s: &mut App| &mut s.date)
+            .build(k, &mut layer);
+        let drp = DateRangePicker::new(&s.range)
+            .key("esc-drp")
+            .label("Trip dates")
+            .on_edit(|s: &mut App| &mut s.range)
+            .build(k, &mut layer);
+        root(col().padding(8.0).gap(12.0).child(dp).child(drp), layer)
+    }
+
+    let initial = DateValue::new(2026, 9, 5).expect("valid date");
+    let mut rt = Runtime::new(
+        App {
+            date: DateFieldState::new(Some(initial)),
+            range: DateRangePickerState::for_month(2026, 9),
+        },
+        view,
+        (460.0, 520.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+
+    click(&mut rt, "esc-dp-picker");
+    assert!(rt.state.date.is_picker_open());
+    press_key(&mut rt, Key::Right);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.date.is_picker_open());
+    assert_eq!(rt.state.date.value(), Some(initial));
+
+    click(&mut rt, "esc-drp-picker");
+    assert!(rt.state.range.is_open());
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.range.is_open());
+    assert_eq!(rt.state.range.value(), None);
+}

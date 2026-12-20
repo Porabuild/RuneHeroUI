@@ -754,6 +754,57 @@ fn number_field_steps_value_within_bounds() {
 }
 
 #[test]
+fn number_field_keyboard_arrow_step_and_clamp() {
+    struct App {
+        qty: NumberFieldState,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        col().padding(12.0).child(
+            NumberField::new(&s.qty)
+                .key("kqty")
+                .label("Workers")
+                .range(1.0..=3.0)
+                .step(1.0)
+                .integer()
+                .on_edit(|s: &mut App| &mut s.qty)
+                .build(k),
+        )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            qty: NumberFieldState::new(Some(2.0)),
+        },
+        view,
+        (320.0, 120.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(1.0 / 60.0);
+
+    rt.update(|_, tx| tx.focus("kqty", false));
+    rt.frame(0.0);
+    press_key(&mut rt, Key::Up);
+    assert!((rt.state.qty.value().expect("qty") - 3.0).abs() < 1e-6);
+    press_key(&mut rt, Key::Up);
+    assert!(
+        (rt.state.qty.value().expect("qty") - 3.0).abs() < 1e-6,
+        "ArrowUp must clamp at max 3"
+    );
+
+    press_key(&mut rt, Key::Down);
+    press_key(&mut rt, Key::Down);
+    press_key(&mut rt, Key::Down);
+    assert!(
+        (rt.state.qty.value().expect("qty") - 1.0).abs() < 1e-6,
+        "ArrowDown must clamp at min 1"
+    );
+}
+
+#[test]
 fn switch_pressed_differs_from_rest_and_thumb_glides_across_frames() {
     #[derive(Default)]
     struct App {

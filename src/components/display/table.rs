@@ -426,6 +426,7 @@ impl Table {
                 let col_key = column.key.clone();
                 cell = cell
                     .focusable(true)
+                    .press_on_return()
                     .cursor(theme.layout.cursor_interactive)
                     .on_press(TxHandler::from_erased(move |s, tx| {
                         handler(s, &col_key, tx);
@@ -497,6 +498,7 @@ impl Table {
                     let row_key = table_row.key.clone();
                     r = r
                         .focusable(true)
+                        .press_on_return()
                         .cursor(theme.layout.cursor_interactive)
                         .hover_fill(hover_bg)
                         .on_press(TxHandler::from_erased(move |mut s, tx| {

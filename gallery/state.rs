@@ -212,6 +212,7 @@ pub struct GalleryState {
     pub subview: SubView,
     pub tile: Option<&'static str>,
     pub state_tile: Option<&'static str>,
+    pub component: Option<&'static str>,
     /// `None` follows `cx.system_dark()` so `--theme light|dark` works automatically.
     pub appearance: Option<Appearance>,
     pub accent: AccentPreset,
@@ -356,6 +357,7 @@ impl GalleryState {
             subview: SubView::Default,
             tile: None,
             state_tile: None,
+            component: None,
             appearance: None,
             accent: AccentPreset::DefaultBlue,
             embedded: false,
@@ -540,6 +542,7 @@ impl GalleryState {
         self.subview = SubView::Default;
         self.tile = None;
         self.state_tile = None;
+        self.component = None;
         self.modal_open = false;
         self.alert_dialog_open = false;
         self.drawer_open = false;
@@ -555,13 +558,29 @@ impl GalleryState {
         self.toasts.clear();
     }
 
-    /// Applies optional theme, category, tile, or state-scene overrides from query params or a host bridge.
-    pub fn apply_query(&mut self, theme: &str, category: &str, tile: &str, state_slug: &str) {
+    /// Applies optional theme, category, tile, state-scene, or focused component overrides from query params or a host bridge.
+    pub fn apply_query(
+        &mut self,
+        theme: &str,
+        category: &str,
+        tile: &str,
+        state_slug: &str,
+        component: &str,
+    ) {
         match theme {
             "dark" => self.appearance = Some(Appearance::Dark),
             "light" => self.appearance = Some(Appearance::Light),
             "system" => self.appearance = None,
             _ => {}
+        }
+
+        if !component.is_empty() {
+            if let Some((slug, _, cat)) = crate::pages::match_component(component) {
+                self.clear_overlays();
+                self.category = cat;
+                self.component = Some(slug);
+                return;
+            }
         }
 
         if !tile.is_empty() {

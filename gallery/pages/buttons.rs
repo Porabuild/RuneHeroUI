@@ -12,7 +12,41 @@ use rune_heroui::{
 use crate::state::{DEFAULT_CHIPS, GalleryState};
 use crate::ui::{page_header, section_card, wrap_row};
 
+pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
+    match slug {
+        "button" => Some(button_card(s, k)),
+        "buttongroup" | "togglebutton" | "closebutton" => Some(group_card(s, k)),
+        "toolbar" => Some(toolbar_card(s, k)),
+        "chip" => Some(extras_cards(s, k).0),
+        "badge" | "kbd" | "link" => Some(extras_cards(s, k).1),
+        _ => None,
+    }
+}
+
 pub fn view(s: &GalleryState, k: &Kit) -> El {
+    let button_card = button_card(s, k);
+    let group_card = group_card(s, k);
+    let toolbar_card = toolbar_card(s, k);
+    let (chip_card, misc_card) = extras_cards(s, k);
+
+    col()
+        .key("page-buttons")
+        .w_full()
+        .gap(20.0)
+        .child(page_header(
+            "buttons-header",
+            "Buttons & Actions",
+            "Complete trigger, grouping, toggle, toolbar, chip, badge, keycap, and link catalog.",
+            k,
+        ))
+        .child(button_card)
+        .child(group_card)
+        .child(toolbar_card)
+        .child(chip_card)
+        .child(misc_card)
+}
+
+fn button_card(s: &GalleryState, k: &Kit) -> El {
     let mut matrix = col().key("btn-matrix").w_full().gap(10.0);
     for size in Size::ALL {
         let mut r = wrap_row(&format!("btn-row-{size:?}"), 8.0).child(
@@ -96,7 +130,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 .build(k),
         );
 
-    let button_card = section_card(
+    section_card(
         "buttons-matrix-card",
         "Button Variants & Sizes",
         "All 7 variants across Sm, Md, and Lg, plus icons, pending spinner, and disabled state.",
@@ -116,8 +150,10 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 .build(k),
             ),
         k,
-    );
+    )
+}
 
+fn group_card(s: &GalleryState, k: &Kit) -> El {
     let groups_row = row()
         .key("groups-and-toggles")
         .w_full()
@@ -201,15 +237,17 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 ),
         );
 
-    let group_card = section_card(
+    section_card(
         "buttons-group-card",
         "ButtonGroup, ToggleButton & CloseButton",
         "Joined seams inheriting variant and size defaults, stateful toggle buttons, and dismiss trigger.",
         groups_row,
         k,
-    );
+    )
+}
 
-    let toolbar_card = section_card(
+fn toolbar_card(s: &GalleryState, k: &Kit) -> El {
+    section_card(
         "buttons-toolbar-card",
         "Toolbar",
         "Roving-focus horizontal action bars in detached and attached pill styles.",
@@ -289,25 +327,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                     .build(k),
             ),
         k,
-    );
-
-    let (chip_card, misc_card) = extras_cards(s, k);
-
-    col()
-        .key("page-buttons")
-        .w_full()
-        .gap(20.0)
-        .child(page_header(
-            "buttons-header",
-            "Buttons & Actions",
-            "Complete trigger, grouping, toggle, toolbar, chip, badge, keycap, and link catalog.",
-            k,
-        ))
-        .child(button_card)
-        .child(group_card)
-        .child(toolbar_card)
-        .child(chip_card)
-        .child(misc_card)
+    )
 }
 
 /// Above-the-fold view showing `Chip`, `Badge`/`BadgeAnchor`, `Kbd`, and `Link`.

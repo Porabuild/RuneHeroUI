@@ -10,7 +10,36 @@ use rune_heroui::{
 use crate::state::GalleryState;
 use crate::ui::{page_header, section_card};
 
+pub fn render_component(slug: &str, s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> Option<El> {
+    match slug {
+        "calendar" | "rangecalendar" => Some(calendars_card(s, k)),
+        "datefield" | "timefield" => Some(fields_card(s, k)),
+        "datepicker" | "daterangepicker" => Some(pickers_card(s, k, layer)),
+        _ => None,
+    }
+}
+
 pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
+    let calendars_card = calendars_card(s, k);
+    let fields_card = fields_card(s, k);
+    let pickers_card = pickers_card(s, k, layer);
+
+    col()
+        .key("page-dates")
+        .w_full()
+        .gap(20.0)
+        .child(page_header(
+            "dates-header",
+            "Dates & Time",
+            "Calendars, range selection, segmented date/time fields, and popover pickers.",
+            k,
+        ))
+        .child(calendars_card)
+        .child(fields_card)
+        .child(pickers_card)
+}
+
+fn calendars_card(s: &GalleryState, k: &Kit) -> El {
     let today = DateValue::new(2026, 9, 5).expect("valid date");
 
     let single_footer = s
@@ -22,7 +51,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         format_date_range,
     );
 
-    let calendars_card = section_card(
+    section_card(
         "dates-calendars-card",
         "Calendar & RangeCalendar",
         "Single-date and continuous-range month grids with keyboard navigation and month stepping.",
@@ -50,9 +79,11 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                     .build(k),
             ),
         k,
-    );
+    )
+}
 
-    let fields_card = section_card(
+fn fields_card(s: &GalleryState, k: &Kit) -> El {
+    section_card(
         "dates-fields-card",
         "DateField & TimeField",
         "Segmented date and time entry supporting digit typing, arrow stepping, and 12/24-hour cycles.",
@@ -82,9 +113,13 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                     .build(k),
             ),
         k,
-    );
+    )
+}
 
-    let pickers_card = section_card(
+fn pickers_card(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
+    let today = DateValue::new(2026, 9, 5).expect("valid date");
+
+    section_card(
         "dates-pickers-card",
         "DatePicker & DateRangePicker",
         "Segmented date fields paired with calendar popover triggers mounted into the overlay layer.",
@@ -111,19 +146,5 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                     .build(k, layer),
             ),
         k,
-    );
-
-    col()
-        .key("page-dates")
-        .w_full()
-        .gap(20.0)
-        .child(page_header(
-            "dates-header",
-            "Dates & Time",
-            "Calendars, range selection, segmented date/time fields, and popover pickers.",
-            k,
-        ))
-        .child(calendars_card)
-        .child(fields_card)
-        .child(pickers_card)
+    )
 }

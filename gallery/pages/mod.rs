@@ -19,6 +19,114 @@ use rune_heroui::{
 
 use crate::state::{AccentPreset, Category, GalleryState, SubView};
 
+/// All 69 RuneHeroUI component docs mapped to `(doc_slug, display_name, category)`.
+pub const COMPONENT_SPECS: &[(&str, &str, Category)] = &[
+    // Surfaces & Display (12)
+    ("alert", "Alert", Category::Surfaces),
+    ("avatar", "Avatar", Category::Surfaces),
+    ("card", "Card", Category::Surfaces),
+    ("heroicon", "HeroIcon", Category::Surfaces),
+    ("progresscircle", "ProgressCircle", Category::Surfaces),
+    ("scrollshadow", "ScrollShadow", Category::Surfaces),
+    ("separator", "Separator", Category::Surfaces),
+    ("skeleton", "Skeleton", Category::Surfaces),
+    ("spinner", "Spinner", Category::Surfaces),
+    ("surface", "Surface", Category::Surfaces),
+    ("table", "Table", Category::Surfaces),
+    ("typography", "Typography", Category::Surfaces),
+    // Buttons (9)
+    ("badge", "Badge", Category::Buttons),
+    ("button", "Button", Category::Buttons),
+    ("buttongroup", "ButtonGroup", Category::Buttons),
+    ("chip", "Chip", Category::Buttons),
+    ("closebutton", "CloseButton", Category::Buttons),
+    ("kbd", "Kbd", Category::Buttons),
+    ("link", "Link", Category::Buttons),
+    ("togglebutton", "ToggleButton", Category::Buttons),
+    ("toolbar", "Toolbar", Category::Buttons),
+    // Navigation (6)
+    ("accordion", "Accordion", Category::Navigation),
+    ("breadcrumbs", "Breadcrumbs", Category::Navigation),
+    ("disclosure", "Disclosure", Category::Navigation),
+    ("pagination", "Pagination", Category::Navigation),
+    ("tabs", "Tabs", Category::Navigation),
+    ("taggroup", "TagGroup", Category::Navigation),
+    // Forms (18)
+    ("checkbox", "Checkbox", Category::Forms),
+    ("checkboxgroup", "CheckboxGroup", Category::Forms),
+    ("fieldset", "Fieldset", Category::Forms),
+    ("form", "Form", Category::Forms),
+    ("input", "Input", Category::Forms),
+    ("inputgroup", "InputGroup", Category::Forms),
+    ("inputotp", "InputOtp", Category::Forms),
+    ("label-messages", "Label & Messages", Category::Forms),
+    ("listbox", "ListBox", Category::Forms),
+    ("meter", "Meter", Category::Forms),
+    ("numberfield", "NumberField", Category::Forms),
+    ("progressbar", "ProgressBar", Category::Forms),
+    ("radiogroup", "RadioGroup", Category::Forms),
+    ("searchfield", "SearchField", Category::Forms),
+    ("slider", "Slider", Category::Forms),
+    ("switch", "Switch", Category::Forms),
+    ("textarea", "TextArea", Category::Forms),
+    ("textfield", "TextField", Category::Forms),
+    // Overlays (12)
+    ("alertdialog", "AlertDialog", Category::Overlays),
+    ("autocomplete", "Autocomplete", Category::Overlays),
+    ("combobox", "ComboBox", Category::Overlays),
+    ("commandpalette", "CommandPalette", Category::Overlays),
+    ("drawer", "Drawer", Category::Overlays),
+    ("dropdown", "Dropdown", Category::Overlays),
+    ("hovercard", "HoverCard", Category::Overlays),
+    ("modal", "Modal", Category::Overlays),
+    ("popover", "Popover", Category::Overlays),
+    ("select", "Select", Category::Overlays),
+    ("toast", "Toast", Category::Overlays),
+    ("tooltip", "Tooltip", Category::Overlays),
+    // Colors (6)
+    ("colorarea", "ColorArea", Category::Colors),
+    ("colorfield", "ColorField", Category::Colors),
+    ("colorpicker", "ColorPicker", Category::Colors),
+    ("colorslider", "ColorSlider", Category::Colors),
+    ("colorswatch", "ColorSwatch", Category::Colors),
+    ("colorswatchpicker", "ColorSwatchPicker", Category::Colors),
+    // Dates (6)
+    ("calendar", "Calendar", Category::Dates),
+    ("datefield", "DateField", Category::Dates),
+    ("datepicker", "DatePicker", Category::Dates),
+    ("daterangepicker", "DateRangePicker", Category::Dates),
+    ("rangecalendar", "RangeCalendar", Category::Dates),
+    ("timefield", "TimeField", Category::Dates),
+];
+
+/// Resolves a component doc slug to `(canonical_slug, display_name, category)`.
+pub fn match_component(slug: &str) -> Option<(&'static str, &'static str, Category)> {
+    COMPONENT_SPECS
+        .iter()
+        .copied()
+        .find(|(id, _, _)| *id == slug)
+}
+
+/// Renders the focused interactive section card for a single component doc slug.
+pub fn render_focused_component(
+    slug: &str,
+    s: &GalleryState,
+    k: &Kit,
+    layer: &mut Vec<El>,
+) -> Option<El> {
+    let (_, _, cat) = match_component(slug)?;
+    match cat {
+        Category::Surfaces => surfaces::render_component(slug, s, k),
+        Category::Buttons => buttons::render_component(slug, s, k),
+        Category::Navigation => navigation::render_component(slug, s, k),
+        Category::Forms => forms::render_component(slug, s, k),
+        Category::Overlays => overlays::render_component(slug, s, k, layer),
+        Category::Colors => colors::render_component(slug, s, k, layer),
+        Category::Dates => dates::render_component(slug, s, k, layer),
+        _ => None,
+    }
+}
+
 /// Renders the active category page body and appends page-owned overlays to `layer`.
 pub fn render_category(s: &GalleryState, k: &Kit, dark: bool, layer: &mut Vec<El>) -> El {
     match (s.category, s.subview) {
