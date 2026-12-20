@@ -46,6 +46,16 @@ macro_rules! state_scene {
     };
 }
 
+macro_rules! focused_scene {
+    ($slug:literal) => {
+        (concat!("focused:", $slug), |s: &mut GalleryState| {
+            s.clear_overlays();
+            s.embedded = true;
+            s.apply_query("", "", "", "", $slug);
+        })
+    };
+}
+
 const SCENES: &[Scene] = &[
     ("overview", |s| {
         s.clear_overlays();
@@ -252,6 +262,77 @@ const SCENES: &[Scene] = &[
     state_scene!("badge-variants"),
     state_scene!("chip-variants"),
     state_scene!("slider-states"),
+    // 70 focused interactive embed scenes (726×420, 69 COMPONENT_SPECS + theme-preview)
+    focused_scene!("accordion"),
+    focused_scene!("alert"),
+    focused_scene!("alertdialog"),
+    focused_scene!("autocomplete"),
+    focused_scene!("avatar"),
+    focused_scene!("badge"),
+    focused_scene!("breadcrumbs"),
+    focused_scene!("button"),
+    focused_scene!("buttongroup"),
+    focused_scene!("calendar"),
+    focused_scene!("card"),
+    focused_scene!("checkbox"),
+    focused_scene!("checkboxgroup"),
+    focused_scene!("chip"),
+    focused_scene!("closebutton"),
+    focused_scene!("colorarea"),
+    focused_scene!("colorfield"),
+    focused_scene!("colorpicker"),
+    focused_scene!("colorslider"),
+    focused_scene!("colorswatch"),
+    focused_scene!("colorswatchpicker"),
+    focused_scene!("combobox"),
+    focused_scene!("commandpalette"),
+    focused_scene!("datefield"),
+    focused_scene!("datepicker"),
+    focused_scene!("daterangepicker"),
+    focused_scene!("disclosure"),
+    focused_scene!("drawer"),
+    focused_scene!("dropdown"),
+    focused_scene!("fieldset"),
+    focused_scene!("form"),
+    focused_scene!("heroicon"),
+    focused_scene!("hovercard"),
+    focused_scene!("input"),
+    focused_scene!("inputgroup"),
+    focused_scene!("inputotp"),
+    focused_scene!("kbd"),
+    focused_scene!("label-messages"),
+    focused_scene!("link"),
+    focused_scene!("listbox"),
+    focused_scene!("meter"),
+    focused_scene!("modal"),
+    focused_scene!("numberfield"),
+    focused_scene!("pagination"),
+    focused_scene!("popover"),
+    focused_scene!("progressbar"),
+    focused_scene!("progresscircle"),
+    focused_scene!("radiogroup"),
+    focused_scene!("rangecalendar"),
+    focused_scene!("scrollshadow"),
+    focused_scene!("searchfield"),
+    focused_scene!("select"),
+    focused_scene!("separator"),
+    focused_scene!("skeleton"),
+    focused_scene!("slider"),
+    focused_scene!("spinner"),
+    focused_scene!("surface"),
+    focused_scene!("switch"),
+    focused_scene!("table"),
+    focused_scene!("tabs"),
+    focused_scene!("taggroup"),
+    focused_scene!("textarea"),
+    focused_scene!("textfield"),
+    focused_scene!("theme-preview"),
+    focused_scene!("timefield"),
+    focused_scene!("toast"),
+    focused_scene!("togglebutton"),
+    focused_scene!("toolbar"),
+    focused_scene!("tooltip"),
+    focused_scene!("typography"),
 ];
 
 fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {

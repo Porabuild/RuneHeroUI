@@ -36,7 +36,7 @@ fn press_key(rt: &mut Runtime<GalleryState>, key: Key, mods: Mods) {
 fn every_scene_renders_in_light_and_dark() {
     for dark in [false, true] {
         for (id, setup) in SCENES {
-            if id.starts_with("tile:") || id.starts_with("state:") {
+            if id.starts_with("tile:") || id.starts_with("state:") || id.starts_with("focused:") {
                 continue;
             }
             let mut rt = build_app().headless_runtime((1200.0, 800.0), Env::new(dark, 1.0));
@@ -843,4 +843,62 @@ fn focused_live_state_flags_propagate() {
         settle(&mut rt);
         assert_finite_bounds(&rt, slug, true);
     }
+}
+
+#[test]
+fn every_focused_scene_renders_in_light_and_dark_with_a11y_and_bounds() {
+    let expected: Vec<&'static str> = crate::pages::COMPONENT_SPECS
+        .iter()
+        .map(|&(slug, _, _)| slug)
+        .chain(std::iter::once("theme-preview"))
+        .collect();
+    assert_eq!(expected.len(), 70);
+
+    let mut unlabeled: Vec<(String, bool, String, String)> = Vec::new();
+    let mut count = 0usize;
+
+    for slug in expected {
+        let scene_id = format!("focused:{slug}");
+        let (_, setup) = SCENES
+            .iter()
+            .find(|(id, _)| *id == scene_id)
+            .unwrap_or_else(|| panic!("missing scene `{scene_id}` in SCENES"));
+        for dark in [false, true] {
+            count += 1;
+            let mut rt = build_app().headless_runtime((726.0, 420.0), Env::new(dark, 1.0));
+            rt.update(|s, _| setup(s));
+            settle(&mut rt);
+
+            let root = find_el(&rt, "focused-root")
+                .unwrap_or_else(|| panic!("scene `{scene_id}` (dark={dark}) missing focused-root"));
+            assert!(
+                (root.rect[2] - 726.0).abs() < 1.0 && (root.rect[3] - 420.0).abs() < 1.0,
+                "focused-root size mismatch on `{scene_id}` (dark={dark}): {:?}",
+                root.rect
+            );
+            let demo_key = format!("focused-demo-{slug}");
+            let demo = find_el(&rt, &demo_key)
+                .unwrap_or_else(|| panic!("scene `{scene_id}` (dark={dark}) missing `{demo_key}`"));
+            assert!(
+                demo.rect[2] > 0.0 && demo.rect[3] > 0.0,
+                "zero-sized focused demo `{demo_key}` (dark={dark}): {:?}",
+                demo.rect
+            );
+            assert_finite_bounds(&rt, &scene_id, dark);
+
+            let tree = rt.accessibility_json();
+            let mut found = Vec::new();
+            collect_unlabeled_interactive(&tree, &mut found);
+            for (role, key) in found {
+                unlabeled.push((scene_id.clone(), dark, role, key));
+            }
+        }
+    }
+
+    assert_eq!(count, 140, "expected 70 focused scenes x 2 themes = 140");
+    assert!(
+        unlabeled.is_empty(),
+        "unlabeled interactive nodes in focused scenes ({}): {unlabeled:#?}",
+        unlabeled.len()
+    );
 }

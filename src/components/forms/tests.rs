@@ -1193,8 +1193,8 @@ fn round2_form_geometry_and_disabled_parity() {
         .find(|e| e.key.as_deref() == Some("ta6"))
         .expect("ta6");
     assert!(
-        (ta6.rect[3] - 136.0).abs() < 2.5,
-        "TextArea rows(6) height should match HeroGPUI ~136pt, got {}",
+        (ta6.rect[3] - 144.0).abs() < 2.5,
+        "TextArea rows(6) height should match 12pt padding ~144pt, got {}",
         ta6.rect[3]
     );
 
@@ -1385,4 +1385,289 @@ fn search_field_clears_via_button_and_escape() {
     press_key(&mut rt, Key::Escape);
     assert!(rt.state.query.text.is_empty());
     assert_eq!(rt.state.cleared, 2);
+}
+
+#[test]
+fn checkbox_disabled_keeps_full_tokens_and_dims_once() {
+    struct App {
+        dark: bool,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(s.dark);
+        col()
+            .padding(8.0)
+            .gap(8.0)
+            .child(
+                Checkbox::new(true)
+                    .key("cb-dis-on")
+                    .label("Checked disabled")
+                    .is_disabled(true)
+                    .build(k),
+            )
+            .child(
+                Checkbox::new(false)
+                    .key("cb-dis-off")
+                    .label("Unchecked disabled")
+                    .is_disabled(true)
+                    .build(k),
+            )
+    }
+
+    for dark in [false, true] {
+        let theme = if dark { Theme::dark() } else { Theme::light() };
+        let mut rt = Runtime::new(App { dark }, view, (320.0, 120.0), Env::new(dark, 1.0));
+        rt.frame(0.0);
+        rt.settle_all();
+        rt.frame(0.0);
+        let els = rt.elements();
+
+        let on_root = els
+            .iter()
+            .find(|e| e.key.as_deref() == Some("cb-dis-on"))
+            .expect("cb-dis-on root");
+        let on_ctrl = els
+            .iter()
+            .find(|e| e.path.starts_with(&on_root.path) && e.key.as_deref() == Some("control"))
+            .expect("cb-dis-on control");
+        let on_mark = els
+            .iter()
+            .find(|e| e.path.starts_with(&on_root.path) && e.key.as_deref() == Some("mark"))
+            .expect("cb-dis-on mark");
+        assert!(on_root.layer_opacity < 0.7);
+        assert_eq!(on_ctrl.fill, theme.colors.accent.color);
+        assert_eq!(on_mark.text_color, Some(theme.colors.accent.foreground));
+
+        let off_root = els
+            .iter()
+            .find(|e| e.key.as_deref() == Some("cb-dis-off"))
+            .expect("cb-dis-off root");
+        let off_ctrl = els
+            .iter()
+            .find(|e| e.path.starts_with(&off_root.path) && e.key.as_deref() == Some("control"))
+            .expect("cb-dis-off control");
+        let expected_unchecked = if dark {
+            theme.colors.default.color
+        } else {
+            theme.colors.field.background
+        };
+        assert!(off_root.layer_opacity < 0.7);
+        assert_eq!(off_ctrl.fill, expected_unchecked);
+        assert!(off_ctrl.border_color.is_some_and(|c| c.a > 0.9));
+    }
+}
+
+#[test]
+fn textarea_padding_matches_field_padding_x_across_sizes() {
+    struct App {
+        note: TextEdit,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        col()
+            .padding(8.0)
+            .gap(8.0)
+            .child(
+                TextArea::new(&s.note)
+                    .key("ta-sm")
+                    .size(Size::Sm)
+                    .rows(2)
+                    .placeholder("Small")
+                    .build(k),
+            )
+            .child(
+                TextArea::new(&s.note)
+                    .key("ta-md")
+                    .size(Size::Md)
+                    .rows(2)
+                    .placeholder("Medium")
+                    .build(k),
+            )
+            .child(
+                TextArea::new(&s.note)
+                    .key("ta-lg")
+                    .size(Size::Lg)
+                    .rows(2)
+                    .placeholder("Large")
+                    .build(k),
+            )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            note: TextEdit::default(),
+        },
+        view,
+        (360.0, 320.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let els = rt.elements();
+    for (key, expected_pad) in [("ta-sm", 10.0), ("ta-md", 12.0), ("ta-lg", 14.0)] {
+        let box_el = els
+            .iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("missing {key}"));
+        let prefix = format!("{}/", box_el.path);
+        let input_el = els
+            .iter()
+            .find(|e| e.path.starts_with(&prefix) && e.rect[2] > 0.0)
+            .unwrap_or_else(|| panic!("missing inner editor for {key}"));
+        let x_inset = input_el.rect[0] - box_el.rect[0];
+        assert!(
+            (box_el.inset[0] - expected_pad).abs() < 1.5 && (x_inset - expected_pad).abs() < 1.5,
+            "{key} inset/x_inset should be ~{expected_pad}pt, got inset={:?}, x_inset={x_inset}",
+            box_el.inset
+        );
+    }
+}
+
+#[test]
+fn input_group_respects_explicit_width_in_flex_wrap_row() {
+    struct App {
+        a: TextEdit,
+        b: TextEdit,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        rune::row()
+            .w(600.0)
+            .gap(16.0)
+            .flex_wrap()
+            .child(
+                InputGroup::new(&s.a)
+                    .key("ig-group")
+                    .role(InputGroupRole::Group)
+                    .label("Group")
+                    .width(220.0)
+                    .build(k),
+            )
+            .child(
+                InputGroup::new(&s.b)
+                    .key("ig-region")
+                    .role(InputGroupRole::Region)
+                    .label("Region")
+                    .width(180.0)
+                    .build(k),
+            )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            a: TextEdit::default(),
+            b: TextEdit::default(),
+        },
+        view,
+        (640.0, 120.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let els = rt.elements();
+    let r1 = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("ig-group"))
+        .expect("ig-group");
+    let r2 = els
+        .iter()
+        .find(|e| e.key.as_deref() == Some("ig-region"))
+        .expect("ig-region");
+    assert!(
+        (r1.rect[2] - 220.0).abs() < 1.0,
+        "ig-group width {:?}",
+        r1.rect
+    );
+    assert!(
+        (r2.rect[2] - 180.0).abs() < 1.0,
+        "ig-region width {:?}",
+        r2.rect
+    );
+    assert!(
+        (r1.rect[1] - r2.rect[1]).abs() < 1.0 && r2.rect[0] > r1.rect[0] + 200.0,
+        "explicit-width InputGroups should share one row: r1={:?}, r2={:?}",
+        r1.rect,
+        r2.rect
+    );
+}
+
+#[test]
+fn radio_unselected_uses_contrast_fill_and_inset_border_shadow() {
+    struct App {
+        dark: bool,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(s.dark);
+        col().padding(8.0).child(
+            RadioGroup::new()
+                .key("rg-contrast")
+                .label("Plan")
+                .item(RadioItem::new("Free", true).key("rgc-free"))
+                .item(RadioItem::new("Pro", false).key("rgc-pro"))
+                .build(k),
+        )
+    }
+
+    for dark in [false, true] {
+        let theme = if dark { Theme::dark() } else { Theme::light() };
+        let mut rt = Runtime::new(App { dark }, view, (320.0, 140.0), Env::new(dark, 1.0));
+        rt.frame(0.0);
+        rt.settle_all();
+        rt.frame(0.0);
+        let els = rt.elements();
+
+        let pro = els
+            .iter()
+            .find(|e| e.key.as_deref() == Some("rgc-pro"))
+            .expect("rgc-pro");
+        let ctrl = els
+            .iter()
+            .find(|e| e.path.starts_with(&pro.path) && e.key.as_deref() == Some("control"))
+            .expect("rgc-pro control");
+        let expected_fill = if dark {
+            theme.colors.default.color
+        } else {
+            theme.colors.field.background
+        };
+        assert_eq!(ctrl.fill, expected_fill);
+        let pose = rt.presented_pose(&ctrl.path).expect("radio control pose");
+        assert!(
+            pose.shadows().iter().any(|sh| sh.inset && sh.color.a > 0.0),
+            "unselected radio should render inset border shadow in dark={dark}: {:?}",
+            pose.shadows()
+        );
+    }
+}
+
+#[test]
+fn input_otp_light_mode_slots_show_neutral_border() {
+    fn view(_: &(), _: &mut Cx<()>) -> El {
+        let k = kit(false);
+        col()
+            .padding(8.0)
+            .child(InputOtp::new("otp-light", 4, "").label("Code").build(k))
+    }
+
+    let mut rt = Runtime::new((), view, (320.0, 120.0), Env::new(false, 1.0));
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(0.0);
+
+    let slot0 = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("otp-light/slot0"))
+        .expect("otp-light/slot0");
+    assert_eq!(
+        slot0.border_color,
+        Some(Theme::light().colors.border),
+        "light-mode Primary InputOtp slot should carry neutral border"
+    );
 }

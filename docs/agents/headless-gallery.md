@@ -5,7 +5,7 @@ parity scripts.
 
 ## Gallery scenes and examples
 
-- **Gallery binary (`rune-heroui-gallery`, `gallery/main.rs`):** 112 registered
+- **Gallery binary (`rune-heroui-gallery`, `gallery/main.rs`):** 182 registered
   scenes total:
   - 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`,
     `surfaces-extras`, `forms`, `forms-inputs`, `navigation`,
@@ -14,6 +14,8 @@ parity scripts.
   - 69 `tile:<slug>` scenes (`gallery/tiles/mod.rs`: 66 parity + 3 extras:
     `commandpalette`, `heroicon`, `hovercard`)
   - 18 `state:<name>` scenes for open overlays and forced interactive states
+  - 70 `focused:<slug>` scenes (69 `COMPONENT_SPECS` slugs + `theme-preview`)
+    rendering the chromeless `726×420` interactive embed stage
 - **Examples:** `examples/hello.rs`, `examples/form.rs`,
   `examples/theme_switch.rs`, and `examples/workspace.rs`.
 - **WebAssembly embed query params (`gallery/web.rs`):** `?theme=dark|light`,
@@ -60,6 +62,15 @@ regardless of host OS appearance.
   python3 scripts/pixel_parity.py --mode states \
     --bin target/debug/rune-heroui-gallery \
     --out-dir /tmp/runeheroui-states \
+    --jobs 4
+  ```
+- **Focused embed sweep (140 captures + `--tree` layout audit across 70
+  `focused:*` scenes × light & dark at `726×420`):**
+  ```sh
+  cargo build --bin rune-heroui-gallery --all-features
+  python3 scripts/pixel_parity.py --mode focused \
+    --bin target/debug/rune-heroui-gallery \
+    --out-dir /tmp/runeheroui-focused \
     --jobs 4
   ```
 - **Icon table verification:**

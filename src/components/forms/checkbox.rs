@@ -181,19 +181,26 @@ impl Checkbox {
             State::Pressed => crate::core::mix_oklab(fill, rune::Color::BLACK, 0.24),
             _ => fill,
         };
+        let unchecked_base_fill = if theme.is_dark() {
+            theme.colors.default.color
+        } else {
+            theme.colors.field.background
+        };
         let unchecked_fill = match self.state {
             State::Hover => {
-                crate::core::mix_oklab(theme.colors.default.color, theme.colors.foreground, 0.08)
+                crate::core::mix_oklab(unchecked_base_fill, theme.colors.foreground, 0.08)
             }
             State::Pressed => {
-                crate::core::mix_oklab(theme.colors.default.color, theme.colors.foreground, 0.18)
+                crate::core::mix_oklab(unchecked_base_fill, theme.colors.foreground, 0.18)
             }
-            _ => theme.colors.default.color,
+            _ => unchecked_base_fill,
         };
         let border_color = if self.is_invalid && !disabled {
             danger_ink(theme)
+        } else if theme.is_dark() {
+            theme.colors.border_tertiary()
         } else {
-            theme.colors.border
+            theme.colors.border_secondary()
         };
 
         let mut themed = k.clone();
@@ -208,6 +215,17 @@ impl Checkbox {
         } else {
             theme.colors.focus
         };
+        if disabled {
+            if on {
+                themed.c.surface_disabled = checked_fill;
+                themed.c.border_disabled = checked_fill;
+                themed.c.std_icon = mark;
+            } else {
+                themed.c.surface_disabled = unchecked_fill;
+                themed.c.border_disabled = border_color;
+                themed.c.std_icon = mark;
+            }
+        }
         themed.metrics.checkbox = Some(CheckboxColors {
             fill: checked_fill,
             border: if self.is_invalid && !disabled {

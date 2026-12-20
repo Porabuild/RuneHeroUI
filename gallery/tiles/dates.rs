@@ -38,7 +38,9 @@ pub fn render(
                 .build(k)
         }
         "rangecalendar" => {
-            let state = DatePickerState::for_month_range(2026, 9);
+            let sep_12 = DateValue::new(2026, 9, 12).expect("valid date");
+            let mut state = DatePickerState::for_month_range(2026, 9);
+            state.set_selected_range(Some(DateRange::new(sep_5, sep_12)));
             RangeCalendar::new(&state)
                 .key("tile-rangecalendar")
                 .today(sep_5)

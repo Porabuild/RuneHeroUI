@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
+import math
 from pathlib import Path
 import re
 import statistics
@@ -113,6 +114,10 @@ STATE_SLUGS = [
     "chip-variants",
     "slider-states",
 ]
+
+FOCUSED_W = 726
+FOCUSED_H = 420
+FOCUSED_SLUGS = sorted(ALL_SLUGS + ["commandpalette", "heroicon", "hovercard", "theme-preview"])
 
 SCRIM_SLUGS = {"modal", "alertdialog", "drawer"}
 
@@ -769,13 +774,411 @@ def run_states_mode(args: argparse.Namespace, bin_path: Path, out_dir: Path) -> 
     return 0 if (not failures and passed_count == len(results)) else 1
 
 
+def render_one_focused(
+    bin_path: Path,
+    slug: str,
+    theme: str,
+    out_png: Path,
+    out_tree: Path,
+) -> tuple[str, str, int, list[str]]:
+    if out_png.exists():
+        out_png.unlink()
+    if out_tree.exists():
+        out_tree.unlink()
+    cmd = [
+        str(bin_path),
+        "--scene",
+        f"focused:{slug}",
+        "--theme",
+        theme,
+        "--size",
+        f"{FOCUSED_W}x{FOCUSED_H}",
+        "--scale",
+        "1",
+        "--settle",
+        "--snap",
+        str(out_png),
+        "--tree",
+        str(out_tree),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    warns = extract_warnings(proc.stderr)
+    return (slug, theme, proc.returncode, warns)
+
+
+def _is_overlay_path(path: str) -> bool:
+    parts = path.lower().split("/")
+    return any(
+        tok in p
+        for p in parts
+        for tok in ("layer", "popover", "dialog", "tooltip", "dropdown", "select-content", "menu", "scrim", "toast")
+    )
+
+
+def _has_clip_or_scroll(el: dict[str, Any]) -> bool:
+    if el.get("clips"):
+        return True
+    scroll = el.get("scroll") or el.get("scroll_axes")
+    if isinstance(scroll, (list, tuple)):
+        return any(bool(x) for x in scroll)
+    return bool(scroll)
+
+
+def _solid_fill(el: dict[str, Any]) -> bool:
+    fill = el.get("fill")
+    if isinstance(fill, str) and fill.startswith("#") and len(fill) == 9:
+        try:
+            return int(fill[7:9], 16) > 8
+        except ValueError:
+            return False
+    return False
+
+
+def audit_focused_tree(slug: str, theme: str, tree_path: Path) -> list[str]:
+    issues: list[str] = []
+    if not tree_path.exists():
+        return [f"missing tree JSON: {tree_path.name}"]
+    try:
+        raw = json.loads(tree_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"invalid tree JSON: {exc}"]
+
+    elements = raw.get("elements")
+    if not isinstance(elements, list) or not elements:
+        return ["empty or missing elements array in tree JSON"]
+
+    by_key: dict[str, dict[str, Any]] = {}
+    clip_paths: list[str] = []
+    for el in elements:
+        if not isinstance(el, dict):
+            continue
+        path = str(el.get("path", ""))
+        key = el.get("key")
+        if isinstance(key, str) and key not in by_key:
+            by_key[key] = el
+        if _has_clip_or_scroll(el) and path and key != "focused-root":
+            clip_paths.append(path)
+
+    root = by_key.get("focused-root")
+    if root is None:
+        issues.append("missing focused-root")
+    else:
+        r = root.get("rect") or [0, 0, 0, 0]
+        if len(r) != 4 or abs(r[2] - FOCUSED_W) > 2.0 or abs(r[3] - FOCUSED_H) > 2.0:
+            issues.append(f"focused-root size mismatch: {r}")
+
+    demo_key = f"focused-demo-{slug}"
+    demo = by_key.get(demo_key)
+    if demo is None:
+        issues.append(f"missing {demo_key}")
+    else:
+        dr = demo.get("rect") or [0, 0, 0, 0]
+        if len(dr) != 4 or dr[2] <= 0.0 or dr[3] <= 0.0:
+            issues.append(f"zero-sized {demo_key}: {dr}")
+
+    for el in elements:
+        if not isinstance(el, dict):
+            continue
+        path = str(el.get("path", ""))
+        key = el.get("key")
+        rect = el.get("rect")
+        if not isinstance(rect, list) or len(rect) != 4:
+            issues.append(f"element `{key or path}` missing valid rect")
+            continue
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in rect):
+            issues.append(f"element `{key or path}` has non-finite rect {rect}")
+            continue
+        x, y, w, h = rect
+        if w < 0.0 or h < 0.0:
+            issues.append(f"element `{key or path}` has negative size {rect}")
+            continue
+        if w == 0.0 or h == 0.0:
+            continue
+        if _is_overlay_path(path):
+            continue
+        if any(path.startswith(cp + "/") for cp in clip_paths):
+            continue
+        if x < -2.0 or (x + w) > FOCUSED_W + 2.0:
+            issues.append(
+                f"horizontal overflow on `{key or path}` ({theme}): x={x:.1f} w={w:.1f} end={x + w:.1f} > {FOCUSED_W}"
+            )
+
+    # In-flow ButtonGroup seam-divider regression guard: adjacent buttons inside
+    # a ButtonGroup must stay flush (gap <= 0.5pt) rather than separated by an
+    # in-flow 1-2pt divider element.
+    groups = [
+        el
+        for el in elements
+        if isinstance(el, dict)
+        and el.get("role") == "group"
+        and (
+            slug == "buttongroup"
+            or any(
+                tok in str(el.get("key") or el.get("path") or "").lower()
+                for tok in ("button-group", "buttongroup", "fbg")
+            )
+        )
+    ]
+    for grp in groups:
+        gpath = str(grp.get("path", ""))
+        gkey = str(grp.get("key") or gpath)
+        if not gpath:
+            continue
+        direct_btns = []
+        for el in elements:
+            if not isinstance(el, dict) or el.get("role") != "button":
+                continue
+            epath = str(el.get("path", ""))
+            if not epath.startswith(gpath + "/"):
+                continue
+            rel = epath[len(gpath) + 1 :]
+            if "/" not in rel or (rel.count("/") == 1 and rel.split("/")[0].startswith("slot")):
+                r = el.get("rect")
+                if isinstance(r, list) and len(r) == 4 and r[2] > 4.0 and r[3] > 4.0:
+                    direct_btns.append(el)
+        if len(direct_btns) < 2:
+            continue
+        same_row = all(abs(b["rect"][1] - direct_btns[0]["rect"][1]) < 4.0 for b in direct_btns)
+        same_col = all(abs(b["rect"][0] - direct_btns[0]["rect"][0]) < 4.0 for b in direct_btns)
+        if same_row:
+            direct_btns.sort(key=lambda b: b["rect"][0])
+            for a, b in zip(direct_btns, direct_btns[1:]):
+                gap = b["rect"][0] - (a["rect"][0] + a["rect"][2])
+                if gap > 0.5:
+                    issues.append(f"ButtonGroup `{gkey}` horizontal seam gap={gap:.2f}pt between buttons")
+        elif same_col:
+            direct_btns.sort(key=lambda b: b["rect"][1])
+            for a, b in zip(direct_btns, direct_btns[1:]):
+                gap = b["rect"][1] - (a["rect"][1] + a["rect"][3])
+                if gap > 0.5:
+                    issues.append(f"ButtonGroup `{gkey}` vertical seam gap={gap:.2f}pt between buttons")
+        # Also catch any thin solid divider sitting in-flow between siblings.
+        if same_row or same_col:
+            for el in elements:
+                if not isinstance(el, dict) or el.get("role") == "button":
+                    continue
+                epath = str(el.get("path", ""))
+                if not epath.startswith(gpath + "/") or "/" in epath[len(gpath) + 1 :]:
+                    continue
+                r = el.get("rect") or [0, 0, 0, 0]
+                if not _solid_fill(el) or str(el.get("key") or "").startswith("sep"):
+                    continue
+                if same_row and 0.5 <= r[2] <= 2.5 and r[3] >= 0.85 * direct_btns[0]["rect"][3]:
+                    issues.append(f"ButtonGroup `{gkey}` full-height thin divider `{el.get('key') or epath}` ({r[2]:.1f}x{r[3]:.1f})")
+                if same_col and 0.5 <= r[3] <= 2.5 and r[2] >= 0.85 * direct_btns[0]["rect"][2]:
+                    issues.append(f"ButtonGroup `{gkey}` full-width thin divider `{el.get('key') or epath}` ({r[2]:.1f}x{r[3]:.1f})")
+
+    return issues
+
+
+def build_focused_contact_sheets(
+    render_paths: dict[tuple[str, str], Path],
+    stats_map: dict[tuple[str, str], dict[str, Any]],
+    slugs: list[str],
+    sheets_dir: Path,
+    font_bold: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> list[str]:
+    sheets_dir.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    cols = 3
+    rows = 4
+    per_sheet = cols * rows
+    cell_w = 484
+    cell_h_img = 280
+    cell_header_h = 28
+    cell_h = cell_header_h + cell_h_img
+    sheet_w = cols * cell_w
+    sheet_h = rows * cell_h
+
+    for theme in THEMES:
+        for idx in range(0, len(slugs), per_sheet):
+            chunk = slugs[idx : idx + per_sheet]
+            sheet_num = idx // per_sheet + 1
+            sheet = Image.new("RGB", (sheet_w, sheet_h), (18, 18, 22))
+            draw = ImageDraw.Draw(sheet)
+            for pos, slug in enumerate(chunk):
+                col_i = pos % cols
+                row_i = pos // cols
+                x0 = col_i * cell_w
+                y0 = row_i * cell_h
+                rec = stats_map.get((slug, theme))
+                if rec is not None:
+                    n_issues = len(rec.get("issues", []))
+                    label = f"{slug} ({theme}) | fg={rec['fg_px']}px | issues={n_issues}"
+                    fg_color = (244, 244, 245) if rec["passed"] else (248, 113, 113)
+                else:
+                    label = f"{slug} ({theme}) | MISSING"
+                    fg_color = (248, 113, 113)
+                draw.rectangle([x0, y0, x0 + cell_w - 1, y0 + cell_header_h - 1], fill=(24, 24, 27))
+                draw.text((x0 + 8, y0 + 7), label, fill=fg_color, font=font_bold)
+                rpath = render_paths.get((slug, theme))
+                if rpath is not None and rpath.exists():
+                    with Image.open(rpath) as im:
+                        tile_im = im.convert("RGB").resize((cell_w, cell_h_img), Image.Resampling.LANCZOS)
+                        sheet.paste(tile_im, (x0, y0 + cell_header_h))
+                draw.rectangle([x0, y0, x0 + cell_w - 1, y0 + cell_h - 1], outline=(63, 63, 70), width=1)
+            out_path = sheets_dir / f"focused-{theme}-{sheet_num:02d}.png"
+            sheet.save(out_path)
+            written.append(out_path.name)
+    return written
+
+
+def format_focused_summary_md(
+    results: list[dict[str, Any]],
+    failures: list[dict[str, Any]],
+    sheets: list[str],
+) -> str:
+    passed = sum(1 for r in results if r["passed"])
+    total_warns = sum(len(r.get("warnings", [])) for r in results)
+    total_issues = sum(len(r.get("issues", [])) for r in results)
+    lines = [
+        f"# RuneHeroUI — {len(results)}-Render Focused Embed Audit Summary",
+        "",
+        f"- **Renders passed**: {passed}/{len(results)} ({len(failures)} render failures, {total_warns} warning lines, {total_issues} audit issues)",
+        f"- **Contact sheets**: {', '.join(sheets) if sheets else 'none'}",
+        "",
+        "| Slug | Theme | FG px | Exit | Warnings | Issues | Status |",
+        "|---|---|---:|---:|---:|---:|---|",
+    ]
+    for r in results:
+        status = "PASS" if r["passed"] else "FAIL"
+        lines.append(
+            f"| `{r['slug']}` | {r['theme']} | {r['fg_px']} | "
+            f"{r['exit_code']} | {len(r.get('warnings', []))} | {len(r.get('issues', []))} | {status} |"
+        )
+    if total_issues > 0:
+        lines.extend(["", "## Audit Issues", ""])
+        for r in results:
+            for issue in r.get("issues", []):
+                lines.append(f"- `{r['slug']} ({r['theme']})`: {issue}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_focused_mode(args: argparse.Namespace, bin_path: Path, out_dir: Path) -> int:
+    if args.only:
+        slugs = [s.strip() for s in args.only.split(",") if s.strip()]
+        unknown = [s for s in slugs if s not in FOCUSED_SLUGS]
+        if unknown:
+            print(f"error: unknown focused slug(s): {', '.join(unknown)}", file=sys.stderr)
+            return 2
+    else:
+        slugs = list(FOCUSED_SLUGS)
+
+    renders_dir = out_dir / "renders"
+    trees_dir = out_dir / "trees"
+    sheets_dir = out_dir / "sheets"
+    renders_dir.mkdir(parents=True, exist_ok=True)
+    trees_dir.mkdir(parents=True, exist_ok=True)
+    sheets_dir.mkdir(parents=True, exist_ok=True)
+
+    font_bold = load_font(12, bold=True)
+    tasks = [(slug, theme) for slug in slugs for theme in THEMES]
+    failures: list[dict[str, Any]] = []
+    render_meta: dict[tuple[str, str], tuple[int, list[str]]] = {}
+    render_paths: dict[tuple[str, str], Path] = {}
+    tree_paths: dict[tuple[str, str], Path] = {}
+
+    print(f"Rendering {len(tasks)} focused scene(s) with {args.jobs} worker(s) -> {renders_dir}")
+    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        future_map = {
+            pool.submit(
+                render_one_focused,
+                bin_path,
+                slug,
+                theme,
+                renders_dir / f"{slug}-{theme}.png",
+                trees_dir / f"{slug}-{theme}.json",
+            ): (slug, theme)
+            for slug, theme in tasks
+        }
+        for fut in as_completed(future_map):
+            slug, theme, code, warns = fut.result()
+            out_png = renders_dir / f"{slug}-{theme}.png"
+            out_tree = trees_dir / f"{slug}-{theme}.json"
+            render_meta[(slug, theme)] = (code, warns)
+            if code != 0 or not out_png.exists() or not out_tree.exists():
+                failures.append({"slug": slug, "theme": theme, "exit_code": code, "warnings": warns})
+                print(f"  [FAIL] focused:{slug} ({theme}) exit={code}", file=sys.stderr)
+            else:
+                render_paths[(slug, theme)] = out_png
+                tree_paths[(slug, theme)] = out_tree
+
+    results: list[dict[str, Any]] = []
+    stats_map: dict[tuple[str, str], dict[str, Any]] = {}
+    for slug in slugs:
+        for theme in THEMES:
+            code, warns = render_meta.get((slug, theme), (-1, []))
+            out_png = render_paths.get((slug, theme))
+            out_tree = tree_paths.get((slug, theme))
+            if out_png is None or out_tree is None:
+                rec = {
+                    "slug": slug,
+                    "theme": theme,
+                    "exit_code": code,
+                    "warnings": warns,
+                    "issues": ["render failed"],
+                    "fg_px": 0,
+                    "passed": False,
+                }
+            else:
+                with Image.open(out_png) as raw:
+                    im = raw.convert("RGB")
+                    bg = im.getpixel((4, 4))
+                    fg_px = mask_count(fg_mask(im, bg, _GT8_LUT))
+                    if fg_px < 64 and slug == "skeleton":
+                        fg_px = mask_count(fg_mask(im, bg, _GT4_LUT))
+                issues = audit_focused_tree(slug, theme, out_tree)
+                if fg_px < 64:
+                    issues.append(f"near-empty render: fg_px={fg_px} < 64")
+                ok = code == 0 and len(warns) == 0 and len(issues) == 0
+                rec = {
+                    "slug": slug,
+                    "theme": theme,
+                    "exit_code": code,
+                    "warnings": warns,
+                    "issues": issues,
+                    "fg_px": fg_px,
+                    "passed": ok,
+                }
+                if issues:
+                    for issue in issues:
+                        print(f"  [AUDIT] focused:{slug} ({theme}): {issue}", file=sys.stderr)
+            results.append(rec)
+            stats_map[(slug, theme)] = rec
+
+    sheets = build_focused_contact_sheets(render_paths, stats_map, slugs, sheets_dir, font_bold)
+    summary_json = {
+        "mode": "focused",
+        "bin": str(bin_path),
+        "stage_size": [FOCUSED_W, FOCUSED_H],
+        "count": len(results),
+        "failures": failures,
+        "sheets": sheets,
+        "focused": results,
+    }
+    (out_dir / "focused-summary.json").write_text(json.dumps(summary_json, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "focused-summary.md").write_text(format_focused_summary_md(results, failures, sheets), encoding="utf-8")
+
+    passed_count = sum(1 for r in results if r["passed"])
+    total_warns = sum(len(r.get("warnings", [])) for r in results)
+    total_issues = sum(len(r.get("issues", [])) for r in results)
+    print(
+        f"Focused: {passed_count}/{len(results)} passed, {len(failures)} failed, "
+        f"{total_warns} warning line(s), {total_issues} audit issue(s)."
+    )
+    print(f"Sheets: {', '.join(sheets)}")
+    print(f"Summary: {out_dir / 'focused-summary.md'}")
+    return 0 if (not failures and passed_count == len(results)) else 1
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=("tiles", "states"),
+        choices=("tiles", "states", "focused"),
         default="tiles",
-        help="Capture mode: tiles (HeroGPUI pixel parity, default) or states (18 interactive/open scenes)",
+        help="Capture mode: tiles (HeroGPUI pixel parity, default), states (18 interactive/open scenes), or focused (70 embed demos + tree audit)",
     )
     parser.add_argument("--bin", type=Path, required=True, help="Path to rune-heroui-gallery binary")
     parser.add_argument("--out-dir", type=Path, required=True, help="Output directory for renders, diffs, sheets, and scorecard")
@@ -821,6 +1224,8 @@ def main() -> int:
 
     if args.mode == "states":
         return run_states_mode(args, bin_path, out_dir)
+    if args.mode == "focused":
+        return run_focused_mode(args, bin_path, out_dir)
 
     baseline_floors: Path | None = None
     if args.baseline_floors is not None:

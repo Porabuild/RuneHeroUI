@@ -182,8 +182,9 @@ pub(crate) fn themed_field_kit(
             },
             ..field_text_style(&out, size)
         },
-        // `py-2` (8pt top + 8pt bottom = 16pt) matches HeroGPUI `rows_height(6, 20) = 136pt`.
-        padding: 8.0,
+        // Match `Input`/`InputGroup` horizontal padding (`10 / 12 / 14` pt) and
+        // `kit_adapter.rs`'s `12.0` Md default; `rows(6)` at Md is `144pt`.
+        padding: field_padding_x(size),
     });
     out
 }

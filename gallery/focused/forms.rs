@@ -116,6 +116,7 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
                             .control(
                                 Input::new(&s.fieldset_street)
                                     .key("ffset-street")
+                                    .label("Street")
                                     .is_disabled(s.focused_disabled)
                                     .is_invalid(s.focused_invalid)
                                     .on_edit(|st: &mut GalleryState| &mut st.fieldset_street)
@@ -130,6 +131,7 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
                             .control(
                                 Input::new(&s.fieldset_city)
                                     .key("ffset-city")
+                                    .label("City")
                                     .is_disabled(s.focused_disabled)
                                     .is_invalid(s.focused_invalid)
                                     .on_edit(|st: &mut GalleryState| &mut st.fieldset_city)
@@ -626,7 +628,6 @@ fn switch_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("fswitch-beta")
                 .label("Vibrant palette")
                 .color(Color::Success)
-                .size(Size::Sm)
                 .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, on: bool| st.form_switch_beta = on)
                 .build(k),

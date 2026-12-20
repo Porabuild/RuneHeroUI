@@ -239,7 +239,7 @@ fn anchored_card(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
 
     let tooltip_el = Tooltip::new("demo-tooltip")
         .open(s.tooltip_open)
-        .placement(Placement::Bottom)
+        .placement(Placement::Top)
         .label("Press ⌘K anywhere to search")
         .trigger(
             Button::new(if s.tooltip_open {

@@ -91,8 +91,8 @@ fn swatches_card(s: &GalleryState, k: &Kit) -> El {
     let swatch_picker = ColorSwatchPicker::new("colors-swatch-picker", palette)
         .label("Palette swatches")
         .value(s.color_value)
-        .layout(ColorSwatchLayout::Stack)
-        .width(320.0)
+        .layout(ColorSwatchLayout::Grid)
+        .width(360.0)
         .on_change(|st: &mut GalleryState, next: PickerColor| {
             st.color_value = next;
             st.color_hex_edit = TextEdit::new(next.to_hex());

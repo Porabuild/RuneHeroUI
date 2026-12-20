@@ -83,6 +83,11 @@ jobs:
           cargo build --bin rune-heroui-gallery --all-features
           python3 scripts/pixel_parity.py --mode states --bin target/debug/rune-heroui-gallery --out-dir /tmp/ci-states --jobs 4
 
+      - name: Focused component embed sweep (140 captures + layout audit)
+        run: |
+          python3 -m py_compile scripts/pixel_parity.py
+          python3 scripts/pixel_parity.py --mode focused --bin target/debug/rune-heroui-gallery --out-dir /tmp/ci-focused --jobs 4
+
       - name: Validate sync_lucide.py and icons.rs
         run: |
           python3 -m py_compile scripts/sync_lucide.py

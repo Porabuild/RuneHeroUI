@@ -103,7 +103,7 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
         .child(stat_card(
             "stat-components",
             "Components",
-            "66",
+            "69",
             "Display, buttons, forms, overlays, colors, dates",
             IconName::LayoutGrid,
             Color::Accent,

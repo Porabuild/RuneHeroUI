@@ -399,7 +399,7 @@ impl TimeField {
             .read_only(self.is_read_only)
             .disabled(disabled)
             .container(box_container)
-            .segments_container(row().center_y().gap(1.0))
+            .segments_container(row().grow(1.0).shrink().min_w(0.0).center_y().gap(1.0))
             .render_segment(move |seg| {
                 let display = if seg.segment == TimeSegment::Hour
                     && cycle == HourCycle::H12

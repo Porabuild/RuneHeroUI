@@ -5,8 +5,9 @@ use rune_heroui::components::common::hero_tokens;
 use rune_heroui::{
     Button, Checkbox, CheckboxGroup, CheckboxItem, Color, Description, Field, FieldError, Fieldset,
     FieldsetActions, FieldsetFieldGroup, FieldsetLegend, Form, Input, InputGroup, InputOtp, Label,
-    Link, ListBox, ListBoxItem, Meter, NumberField, NumberFieldState, ProgressBar, RadioGroup,
-    RadioItem, SearchField, SelectionMode, Size, Slider, Switch, TextArea, Variant,
+    Link, ListBox, ListBoxItem, Meter, NumberField, NumberFieldState, ProgressBar, Prominence,
+    RadioGroup, RadioItem, SearchField, SelectionMode, Size, Slider, Surface, Switch, TextArea,
+    Variant,
 };
 use rune_kit::Kit;
 
@@ -276,15 +277,23 @@ pub fn render(
             .child(Label::new("Email").build(k))
             .child(Description::new("We will never share your address.").build(k))
             .child(FieldError::new("Enter a valid email address.").build(k)),
-        "listbox" => col().w(224.0).child(
-            ListBox::new("tile-listbox")
-                .label("Folders")
-                .selection_mode(SelectionMode::None)
-                .item(ListBoxItem::new("inbox", "Inbox"))
-                .item(ListBoxItem::new("sent", "Sent"))
-                .item(ListBoxItem::new("drafts", "Drafts"))
-                .build(k),
-        ),
+        "listbox" => Surface::new()
+            .variant(Prominence::Default)
+            .padding(6.0)
+            .elevated(true)
+            .bordered(1.0)
+            .w(224.0)
+            .child(
+                ListBox::new("tile-listbox")
+                    .label("Folders")
+                    .selection_mode(SelectionMode::Single)
+                    .selected_keys(["inbox"])
+                    .item(ListBoxItem::new("inbox", "Inbox"))
+                    .item(ListBoxItem::new("sent", "Sent"))
+                    .item(ListBoxItem::new("drafts", "Drafts"))
+                    .build(k),
+            )
+            .build(k),
         "meter" => col().w(256.0).child(
             Meter::new(60.0)
                 .key("tile-meter")

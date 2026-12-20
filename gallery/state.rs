@@ -506,7 +506,15 @@ impl GalleryState {
             color_picker_open: false,
 
             date_cal_state: DatePickerState::for_month(2026, 9),
-            date_range_cal_state: DatePickerState::for_month_range(2026, 9),
+            date_range_cal_state: {
+                let mut st = DatePickerState::for_month_range(2026, 9);
+                if let (Some(start), Some(end)) =
+                    (DateValue::new(2026, 9, 5), DateValue::new(2026, 9, 12))
+                {
+                    st.set_selected_range(Some(DateRange::new(start, end)));
+                }
+                st
+            },
             date_field_state: DateFieldState::new(DateValue::new(2025, 12, 25)),
             date_picker_field: DateFieldState::new(DateValue::new(2025, 12, 25)),
             date_range_picker_state: DateRangePickerState::new(
