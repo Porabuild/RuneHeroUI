@@ -1131,3 +1131,139 @@ fn tabs_vertical_secondary_indicator_matches_selected_tab_geometry() {
     assert!((ind_two[3] - tab_two[3]).abs() < 0.5);
     assert!(((ind_two[0] + ind_two[2]) - (tab_two[0] + tab_two[2])).abs() < 1.0);
 }
+
+#[test]
+fn tabs_keyboard_roving_automatic_manual_and_vertical() {
+    use rune::{Key, KeyEvent, Mods};
+    use rune_headless::TabActivation;
+
+    struct App {
+        selected: String,
+    }
+
+    fn key<S: 'static>(rt: &mut Runtime<S>, key: Key) {
+        rt.key(KeyEvent {
+            key,
+            mods: Mods::default(),
+        });
+        settle(rt);
+    }
+
+    fn focused_key<S: 'static>(rt: &Runtime<S>) -> Option<String> {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.focused)
+            .and_then(|e| e.key)
+    }
+
+    // 1. Horizontal Automatic activation skips disabled middle tab and supports Home/End.
+    fn auto_view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        col().w(400.0).padding(8.0).child(
+            Tabs::new("auto")
+                .activation(TabActivation::Automatic)
+                .selected(s.selected.clone())
+                .tab(TabItem::new("one", "One"))
+                .tab(TabItem::new("mid", "Middle").is_disabled(true))
+                .tab(TabItem::new("three", "Three"))
+                .on_select(|s: &mut App, id| s.selected = id.to_owned())
+                .build(k),
+        )
+    }
+
+    let mut auto_rt = Runtime::new(
+        App {
+            selected: "one".to_owned(),
+        },
+        auto_view,
+        (420.0, 120.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut auto_rt);
+    key(&mut auto_rt, Key::Tab);
+    assert_eq!(focused_key(&auto_rt).as_deref(), Some("auto-tab-one"));
+    key(&mut auto_rt, Key::Right);
+    assert_eq!(focused_key(&auto_rt).as_deref(), Some("auto-tab-three"));
+    assert_eq!(auto_rt.state.selected, "three");
+    key(&mut auto_rt, Key::Left);
+    assert_eq!(focused_key(&auto_rt).as_deref(), Some("auto-tab-one"));
+    assert_eq!(auto_rt.state.selected, "one");
+    key(&mut auto_rt, Key::End);
+    assert_eq!(focused_key(&auto_rt).as_deref(), Some("auto-tab-three"));
+    assert_eq!(auto_rt.state.selected, "three");
+    key(&mut auto_rt, Key::Home);
+    assert_eq!(focused_key(&auto_rt).as_deref(), Some("auto-tab-one"));
+    assert_eq!(auto_rt.state.selected, "one");
+
+    // 2. Horizontal Manual activation moves focus without selecting until Enter.
+    fn manual_view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        col().w(400.0).padding(8.0).child(
+            Tabs::new("man")
+                .activation(TabActivation::Manual)
+                .selected(s.selected.clone())
+                .tab(TabItem::new("one", "One"))
+                .tab(TabItem::new("mid", "Middle").is_disabled(true))
+                .tab(TabItem::new("three", "Three"))
+                .on_select(|s: &mut App, id| s.selected = id.to_owned())
+                .build(k),
+        )
+    }
+
+    let mut man_rt = Runtime::new(
+        App {
+            selected: "one".to_owned(),
+        },
+        manual_view,
+        (420.0, 120.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut man_rt);
+    key(&mut man_rt, Key::Tab);
+    assert_eq!(focused_key(&man_rt).as_deref(), Some("man-tab-one"));
+    key(&mut man_rt, Key::Right);
+    assert_eq!(focused_key(&man_rt).as_deref(), Some("man-tab-three"));
+    assert_eq!(
+        man_rt.state.selected, "one",
+        "Manual activation must not select on arrow focus move"
+    );
+    key(&mut man_rt, Key::Enter);
+    assert_eq!(man_rt.state.selected, "three");
+
+    // 3. Vertical Automatic roves on Up/Down and ignores Left/Right.
+    fn vertical_view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        col().w(240.0).padding(8.0).child(
+            Tabs::new("vert")
+                .orientation(Orientation::Vertical)
+                .activation(TabActivation::Automatic)
+                .selected(s.selected.clone())
+                .tab(TabItem::new("one", "General"))
+                .tab(TabItem::new("two", "Security"))
+                .on_select(|s: &mut App, id| s.selected = id.to_owned())
+                .build(k),
+        )
+    }
+
+    let mut vert_rt = Runtime::new(
+        App {
+            selected: "one".to_owned(),
+        },
+        vertical_view,
+        (280.0, 200.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut vert_rt);
+    key(&mut vert_rt, Key::Tab);
+    assert_eq!(focused_key(&vert_rt).as_deref(), Some("vert-tab-one"));
+    key(&mut vert_rt, Key::Right);
+    assert_eq!(vert_rt.state.selected, "one");
+    key(&mut vert_rt, Key::Left);
+    assert_eq!(vert_rt.state.selected, "one");
+    key(&mut vert_rt, Key::Down);
+    assert_eq!(focused_key(&vert_rt).as_deref(), Some("vert-tab-two"));
+    assert_eq!(vert_rt.state.selected, "two");
+    key(&mut vert_rt, Key::Up);
+    assert_eq!(focused_key(&vert_rt).as_deref(), Some("vert-tab-one"));
+    assert_eq!(vert_rt.state.selected, "one");
+}

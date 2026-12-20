@@ -493,6 +493,7 @@ impl Select {
             } else {
                 opt_row = opt_row
                     .focusable(true)
+                    .press_on_return()
                     .cursor(theme.layout.cursor_interactive);
                 opt_row = k.interactive(opt_row);
                 opt_row = apply_focus_ring(k, opt_row, row_radius, false);

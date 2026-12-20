@@ -439,6 +439,7 @@ impl<'a> CommandPalette<'a> {
                 } else {
                     item_row = item_row
                         .focusable(true)
+                        .press_on_return()
                         .cursor(theme.layout.cursor_interactive);
                     item_row = k.interactive(item_row);
                     item_row = apply_focus_ring(k, item_row, row_radius, false);

@@ -6,7 +6,7 @@
 ## Overview
 
 - **Crate:** `rune-heroui` (`0.18.0`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
-- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "2d290c880c392249b4452c8865fdda2c8ea63514"` with zero `[patch.crates-io]` entries
+- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
 - **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
 - **Raw llms.txt:** `https://porabuild.com/runeheroui/llms.txt`
@@ -19,7 +19,7 @@
 
 ```toml
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "2d290c880c392249b4452c8865fdda2c8ea63514" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56" }
 rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.18.0" }
 ```
 
@@ -261,7 +261,7 @@ Re-exported civil date/time types come from `rune_headless::date_time` (`DateVal
 ## Headless Runtime, Gallery & CLI
 
 - **Programmatic tests:** Construct `let mut rt = Runtime::new(state, view, (w, h), Env::new(dark, 1.0));`, drive with `rt.frame(0.0)`, `rt.settle_all()`, `rt.find("key")`, `rt.pointer_down(x, y)`, `rt.pointer_up(x, y)`, read state via `rt.state`, and assert layout/a11y via `rt.elements()` and `rt.accessibility_json()`.
-- **Binaries & examples:** `rune-heroui-gallery` (`cargo run`), `hello`, `form`, `theme_switch`.
+- **Binaries & examples:** `rune-heroui-gallery` (`cargo run`), `hello`, `form`, `theme_switch`, `workspace`.
 - **Gallery scenes (109 total):** 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`, `surfaces-extras`, `forms`, `forms-inputs`, `navigation`, `navigation-extras`, `colors`, `dates`, `overlays`, `states`, `rune-kit-interop`, `modal-open`, `alert-dialog-open`, `drawer-open`, `popover-open`, `tooltip-open`, `hover-card-open`, `dropdown-open`, `select-open`, `combobox-open`, `toast-open`, `command-palette-open`), 66 `tile:<slug>` scenes, and 18 `state:<name>` scenes.
 - **CLI flags (after `--`):** `--list-scenes`, `--scene <name>`, `--theme light|dark`, `--snap out.png`, `--tree tree.json`.
 
