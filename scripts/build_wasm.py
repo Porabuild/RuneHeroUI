@@ -244,8 +244,13 @@ def write_index_html(out_dir: Path, js_hash16: str, wasm_hash16: str) -> None:
   <link rel="modulepreload" href="./app.js?v={js_hash16}">
   <link rel="preload" as="fetch" href="./app_bg.wasm?v={wasm_hash16}" crossorigin>
   <script>
-    if (new URLSearchParams(location.search).get("theme") === "light") {{
+    const params = new URLSearchParams(location.search);
+    if (params.get("theme") === "light") {{
       document.documentElement.dataset.theme = "light";
+    }}
+    const embed = params.get("embed");
+    if (embed === "1" || embed === "true") {{
+      document.documentElement.dataset.embed = "1";
     }}
   </script>
   <style>
@@ -254,14 +259,14 @@ def write_index_html(out_dir: Path, js_hash16: str, wasm_hash16: str) -> None:
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #070709;
+      background: #060606;
       color: #eaf0fb;
       overscroll-behavior: none;
       touch-action: pinch-zoom;
       font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
     }}
     html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #status {{
-      background: #fafafa;
+      background: #f6f6f6;
       color: #52525b;
     }}
     #status {{
@@ -269,9 +274,15 @@ def write_index_html(out_dir: Path, js_hash16: str, wasm_hash16: str) -> None:
       inset: 0;
       display: grid;
       place-items: center;
-      background: #070709;
+      background: #060606;
       color: #9ba6be;
       z-index: 10;
+    }}
+    html[data-embed="1"] #status {{
+      display: none;
+    }}
+    html[data-embed="1"] #status.error {{
+      display: grid;
     }}
     :focus-visible {{
       outline: 2px solid #5ee6e0;
@@ -288,7 +299,10 @@ def write_index_html(out_dir: Path, js_hash16: str, wasm_hash16: str) -> None:
       document.getElementById("status")?.remove();
     }} catch (error) {{
       const el = document.getElementById("status");
-      if (el) el.textContent = String(error);
+      if (el) {{
+        el.className = "error";
+        el.textContent = String(error);
+      }}
       console.error(error);
     }}
   </script>

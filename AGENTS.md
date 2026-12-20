@@ -41,7 +41,7 @@ matrix in [`docs/agents/workflow.md`](docs/agents/workflow.md).
 - [Component implementation](docs/agents/components.md) — pure views,
   `Kit::with_ext`, `Color` vs `RgbaColor`, two-part overlay layers, and headless
   `Runtime` tests.
-- [Headless and gallery](docs/agents/headless-gallery.md) — 109 gallery scenes,
+- [Headless and gallery](docs/agents/headless-gallery.md) — 112 gallery scenes,
   examples, CLI capture flags, and parity/icon scripts.
 
 `CLAUDE.md` is a symlink to this file. [`llms.txt`](llms.txt) supplements these

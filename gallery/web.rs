@@ -14,6 +14,7 @@ export function installHostBridge(onUpdate) {
         const data = event.data;
         if (!data || typeof data !== "object") return;
         if (data.type === "runeheroui:set-theme" && typeof data.dark === "boolean") {
+            document.documentElement.dataset.theme = data.dark ? "dark" : "light";
             onUpdate(data.dark ? "dark" : "light", "", "", "", "");
         } else if (data.type === "runeheroui:set-view") {
             onUpdate(

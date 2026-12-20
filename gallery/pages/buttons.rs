@@ -12,17 +12,6 @@ use rune_heroui::{
 use crate::state::{DEFAULT_CHIPS, GalleryState};
 use crate::ui::{page_header, section_card, wrap_row};
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
-    match slug {
-        "button" => Some(button_card(s, k)),
-        "buttongroup" | "togglebutton" | "closebutton" => Some(group_card(s, k)),
-        "toolbar" => Some(toolbar_card(s, k)),
-        "chip" => Some(extras_cards(s, k).0),
-        "badge" | "kbd" | "link" => Some(extras_cards(s, k).1),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit) -> El {
     let button_card = button_card(s, k);
     let group_card = group_card(s, k);

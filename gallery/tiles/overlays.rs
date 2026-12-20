@@ -3,9 +3,10 @@
 use rune::{El, TextStyle, col, el, icon, row, text};
 use rune_heroui::kit::Kit;
 use rune_heroui::{
-    Autocomplete, AutocompleteOption, Backdrop, Button, ComboBox, ComboBoxOption, DialogRole,
-    Drawer, DrawerSide, Dropdown, DropdownItem, IconName, Modal, ModalSize, Placement, Popover,
-    Select, SelectOption, Size, ToastRegion, Tooltip, Variant,
+    Autocomplete, AutocompleteOption, Avatar, Backdrop, Button, Color, ComboBox, ComboBoxOption,
+    CommandGroup, CommandItem, CommandPalette, DialogRole, Drawer, DrawerSide, Dropdown,
+    DropdownItem, HoverCard, IconName, Modal, ModalSize, Placement, Popover, Select, SelectOption,
+    Size, Text, TextColor, TextSize, TextWeight, ToastRegion, Tooltip, Variant,
 };
 
 use crate::state::GalleryState;
@@ -99,6 +100,31 @@ pub fn render(
                 ComboBoxOption::new("py", "Python"),
             ])
             .build(k, layer),
+        "commandpalette" => {
+            let nav_group = CommandGroup::new(
+                "Navigate",
+                [CommandItem::new("nav:buttons", "Buttons")
+                    .description("Triggers, groups, toolbars, chips, badges.")
+                    .icon(IconName::MousePointer)],
+            );
+            let theme_group = CommandGroup::new(
+                "Themes",
+                [CommandItem::new("theme:toggle", "Toggle Light / Dark Mode")
+                    .description("Switch light and dark mode")
+                    .icon(IconName::SunMoon)],
+            );
+            let _ = CommandPalette::new("tile-command-palette", &s.command_query)
+                .open(true)
+                .backdrop(Backdrop::Opaque)
+                .width(460.0)
+                .max_height(260.0)
+                .placeholder("Type a command or search…")
+                .group(nav_group)
+                .group(theme_group)
+                .on_close(|_: &mut GalleryState| {})
+                .build(k, layer);
+            el()
+        }
         "drawer" => {
             let _ = Drawer::new("tile-drawer")
                 .open(true)
@@ -143,6 +169,55 @@ pub fn render(
                     .font(k.ty.ui)
                     .color(theme.colors.foreground),
             )
+        }
+        "hovercard" => {
+            let hc = HoverCard::new("tile-hover-card")
+                .open(true)
+                .placement(Placement::Bottom)
+                .gutter(10.0)
+                .width(268.0)
+                .trigger(
+                    Button::new("@ada")
+                        .variant(Variant::Secondary)
+                        .size(Size::Md)
+                        .leading_icon(IconName::CircleUser)
+                        .build(k),
+                )
+                .child(
+                    row()
+                        .gap(12.0)
+                        .center_y()
+                        .child(
+                            Avatar::new()
+                                .name("Ada Lovelace")
+                                .color(Color::Accent)
+                                .build(k),
+                        )
+                        .child(
+                            col()
+                                .gap(2.0)
+                                .child(
+                                    Text::new("Ada Lovelace")
+                                        .size(TextSize::Sm)
+                                        .weight(TextWeight::Semibold)
+                                        .build(k),
+                                )
+                                .child(
+                                    Text::new("Analytical Engine · @ada")
+                                        .size(TextSize::Xs)
+                                        .color(TextColor::Muted)
+                                        .build(k),
+                                ),
+                        ),
+                )
+                .build(k, layer);
+            col()
+                .w_full()
+                .h_full()
+                .items_center()
+                .justify_start()
+                .pt(96.0)
+                .child(row().justify_center().child(hc))
         }
         "modal" => {
             let trigger = Button::new("Open modal")

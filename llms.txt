@@ -262,9 +262,9 @@ Re-exported civil date/time types come from `rune_headless::date_time` (`DateVal
 
 - **Programmatic tests:** Construct `let mut rt = Runtime::new(state, view, (w, h), Env::new(dark, 1.0));`, drive with `rt.frame(0.0)`, `rt.settle_all()`, `rt.find("key")`, `rt.pointer_down(x, y)`, `rt.pointer_up(x, y)`, read state via `rt.state`, and assert layout/a11y via `rt.elements()` and `rt.accessibility_json()`.
 - **Binaries & examples:** `rune-heroui-gallery` (`cargo run`), `hello`, `form`, `theme_switch`, `workspace`.
-- **Gallery scenes (109 total):** 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`, `surfaces-extras`, `forms`, `forms-inputs`, `navigation`, `navigation-extras`, `colors`, `dates`, `overlays`, `states`, `rune-kit-interop`, `modal-open`, `alert-dialog-open`, `drawer-open`, `popover-open`, `tooltip-open`, `hover-card-open`, `dropdown-open`, `select-open`, `combobox-open`, `toast-open`, `command-palette-open`), 66 `tile:<slug>` scenes, and 18 `state:<name>` scenes.
+- **Gallery scenes (112 total):** 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`, `surfaces-extras`, `forms`, `forms-inputs`, `navigation`, `navigation-extras`, `colors`, `dates`, `overlays`, `states`, `rune-kit-interop`, `modal-open`, `alert-dialog-open`, `drawer-open`, `popover-open`, `tooltip-open`, `hover-card-open`, `dropdown-open`, `select-open`, `combobox-open`, `toast-open`, `command-palette-open`), 69 `tile:<slug>` scenes (66 parity + 3 extras: `commandpalette`, `heroicon`, `hovercard`), and 18 `state:<name>` scenes.
 - **CLI flags (after `--`):** `--list-scenes`, `--scene <name>`, `--theme light|dark`, `--snap out.png`, `--tree tree.json`.
-- **WebAssembly embed params (`gallery/web.rs`):** `?theme=dark|light`, `?embed=1`, `?category=<id>`, `?component=<slug>` (focused single-card view), `?tile=<slug>`, `?state=<name>`.
+- **WebAssembly embed params (`gallery/web.rs`):** `?theme=dark|light`, `?embed=1`, `?category=<id>`, `?component=<slug>` (chromeless 1-to-1 single-component stage with `?embed=1`, standalone header otherwise), `?tile=<slug>`, `?state=<name>`.
 
 ```sh
 cargo run -- --list-scenes

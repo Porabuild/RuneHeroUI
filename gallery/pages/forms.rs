@@ -14,18 +14,6 @@ use rune_heroui::{
 use crate::state::GalleryState;
 use crate::ui::{page_header, section_card, wrap_row};
 
-pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
-    match slug {
-        "switch" | "checkboxgroup" | "radiogroup" => Some(toggles_card(s, k)),
-        "slider" | "progressbar" | "meter" => Some(meters_card(s, k)),
-        "searchfield" | "fieldset" => Some(search_fieldset_card(s, k)),
-        "checkbox" | "textfield" | "form" | "input" | "inputgroup" | "inputotp"
-        | "label-messages" | "numberfield" | "textarea" => Some(input_cards(s, k).0),
-        "listbox" => Some(input_cards(s, k).1),
-        _ => None,
-    }
-}
-
 pub fn view(s: &GalleryState, k: &Kit) -> El {
     let toggles_card = toggles_card(s, k);
     let meters_card = meters_card(s, k);
