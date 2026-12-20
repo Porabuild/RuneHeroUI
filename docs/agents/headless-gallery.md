@@ -15,6 +15,9 @@ parity scripts.
   - 18 `state:<name>` scenes for open overlays and forced interactive states
 - **Examples:** `examples/hello.rs`, `examples/form.rs`,
   `examples/theme_switch.rs`, and `examples/workspace.rs`.
+- **WebAssembly embed query params (`gallery/web.rs`):** `?theme=dark|light`,
+  `?embed=1`, `?category=<id>`, `?component=<slug>` (focused single-card view
+  with a `Full category` switch), `?tile=<slug>`, and `?state=<name>`.
 
 ## Headless CLI flags
 

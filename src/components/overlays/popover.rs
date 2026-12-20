@@ -137,6 +137,12 @@ impl Popover {
         self
     }
 
+    /// Overrides the element key focus returns to when this popover closes.
+    pub fn focus_return_key(mut self, key: impl Into<String>) -> Self {
+        self.inner = self.inner.focus_return_key(key);
+        self
+    }
+
     /// Uses a passive outside-press observer instead of a blocking scrim when `true`.
     pub fn non_blocking_dismiss(mut self, enabled: bool) -> Self {
         self.inner = self.inner.non_blocking_dismiss(enabled);

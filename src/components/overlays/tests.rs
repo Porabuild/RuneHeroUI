@@ -1335,3 +1335,393 @@ fn command_palette_autofocus_typing_keyboard_execute_and_escape() {
     assert!(!rt.state.open);
     assert_eq!(rt.state.closes, 2);
 }
+
+#[test]
+fn dropdown_keyboard_tab_enter_skip_disabled_and_escape() {
+    struct App {
+        open: bool,
+        last_action: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let dd = Dropdown::new("kdd")
+            .label("Actions")
+            .open(s.open)
+            .section(DropdownSection::new([
+                DropdownItem::new("locked", "Locked").disabled(true),
+                DropdownItem::new("rename", "Rename"),
+                DropdownItem::new("archive", "Archive"),
+            ]))
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_action(|a: &mut App, id| a.last_action = Some(id.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(dd), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            last_action: None,
+            closes: 0,
+        },
+        view,
+        (640.0, 420.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "kdd-button");
+    assert!(rt.state.open);
+
+    let mut reached_rename = false;
+    for _ in 0..4 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("focus inside dropdown");
+        assert_ne!(fk, "kdd-item-locked", "disabled item must be skipped");
+        if fk == "kdd-item-rename" {
+            reached_rename = true;
+            break;
+        }
+    }
+    assert!(reached_rename, "Tab should reach kdd-item-rename");
+
+    press_key(&mut rt, Key::Enter);
+    assert_eq!(rt.state.last_action.as_deref(), Some("rename"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    rt.update(|s, _| s.open = true);
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}
+
+#[test]
+fn combobox_keyboard_filter_tab_enter_and_escape() {
+    struct App {
+        open: bool,
+        query: TextEdit,
+        selected: Option<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let cb = ComboBox::new("kcb", &s.query)
+            .label("Framework")
+            .open(s.open)
+            .selected(s.selected.as_deref())
+            .options([
+                ComboBoxOption::new("locked", "Rune Locked").disabled(true),
+                ComboBoxOption::new("rune", "Rune Native"),
+                ComboBoxOption::new("web", "WebAssembly"),
+            ])
+            .on_edit(|a: &mut App| &mut a.query)
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_select(|a: &mut App, val| a.selected = Some(val.to_owned()))
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(cb), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            query: TextEdit::new(""),
+            selected: None,
+            closes: 0,
+        },
+        view,
+        (640.0, 420.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    rt.update(|_, tx| tx.focus("kcb-input", true));
+    rt.frame(0.0);
+    for ch in "rune".chars() {
+        press_key(&mut rt, Key::Text(ch.to_string()));
+    }
+    assert!(find_el(&rt, "kcb-option-rune").is_some());
+    assert!(find_el(&rt, "kcb-option-web").is_none());
+
+    let mut reached = false;
+    for _ in 0..4 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("focus inside combobox");
+        assert_ne!(fk, "kcb-option-locked", "disabled option must be skipped");
+        if fk == "kcb-option-rune" {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "Tab should reach kcb-option-rune");
+
+    press_key(&mut rt, Key::Enter);
+    assert_eq!(rt.state.selected.as_deref(), Some("rune"));
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+
+    rt.update(|s, _| s.open = true);
+    settle(&mut rt);
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 2);
+}
+
+#[test]
+fn autocomplete_keyboard_filter_enter_multi_and_escape() {
+    struct App {
+        open: bool,
+        query: TextEdit,
+        selected: Vec<String>,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let ac = Autocomplete::new("kac", &s.query)
+            .label("Languages")
+            .open(s.open)
+            .selection_mode(crate::core::SelectionMode::Multiple)
+            .selected_keys(s.selected.clone())
+            .options([
+                AutocompleteOption::new("rs", "Rust"),
+                AutocompleteOption::new("ts", "TypeScript"),
+                AutocompleteOption::new("go", "Go"),
+            ])
+            .on_edit(|a: &mut App| &mut a.query)
+            .on_toggle(|a: &mut App| a.open = !a.open)
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .on_selection_change(|a: &mut App, keys| a.selected = keys.to_vec())
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(ac), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: true,
+            query: TextEdit::new(""),
+            selected: Vec::new(),
+            closes: 0,
+        },
+        view,
+        (640.0, 420.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    rt.update(|_, tx| tx.focus("kac-input", true));
+    rt.frame(0.0);
+    for ch in "rust".chars() {
+        press_key(&mut rt, Key::Text(ch.to_string()));
+    }
+    assert!(find_el(&rt, "kac-option-rs").is_some());
+    assert!(find_el(&rt, "kac-option-ts").is_none());
+
+    let mut reached = false;
+    for _ in 0..4 {
+        press_key(&mut rt, Key::Tab);
+        if focused_key(&rt).as_deref() == Some("kac-option-rs") {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "Tab should reach kac-option-rs");
+
+    press_key(&mut rt, Key::Enter);
+    assert_eq!(rt.state.selected, vec!["rs".to_owned()]);
+    assert!(rt.state.open, "Multiple mode keeps popover open on Enter");
+
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+}
+
+#[test]
+fn alert_dialog_focus_trap_escape_and_focus_return() {
+    struct App {
+        open: bool,
+        confirmed: usize,
+        cancelled: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let outside = crate::components::Button::new("Outside")
+            .key("ad-outside")
+            .build(k);
+        let ad = AlertDialog::new("kad")
+            .open(s.open)
+            .focus_return("open-alert")
+            .title("Remove workspace?")
+            .description("This cannot be undone.")
+            .cancel_label("Keep")
+            .confirm_label("Remove")
+            .trigger(
+                crate::components::Button::new("Open alert")
+                    .key("open-alert")
+                    .on_press(|a: &mut App| a.open = true)
+                    .build(k),
+            )
+            .on_cancel(|a: &mut App| {
+                a.open = false;
+                a.cancelled += 1;
+            })
+            .on_confirm(|a: &mut App| {
+                a.open = false;
+                a.confirmed += 1;
+            })
+            .build(k, &mut layer);
+        root(
+            col().w_full().h_full().gap(12.0).child(outside).child(ad),
+            layer,
+        )
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            confirmed: 0,
+            cancelled: 0,
+        },
+        view,
+        (800.0, 600.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "open-alert");
+    assert!(rt.state.open);
+
+    // Tab and Shift+Tab remain trapped inside the AlertDialog.
+    let shift = Mods {
+        shift: true,
+        ..Mods::default()
+    };
+    let mut visited = Vec::new();
+    for _ in 0..6 {
+        press_key(&mut rt, Key::Tab);
+        let fk = focused_key(&rt).expect("focus stays inside alert dialog");
+        assert_ne!(fk, "ad-outside");
+        assert_ne!(fk, "open-alert");
+        visited.push(fk);
+    }
+    assert!(visited.iter().any(|k| k == "cancel"));
+    assert!(visited.iter().any(|k| k == "confirm"));
+    for _ in 0..4 {
+        press_key_mods(&mut rt, Key::Tab, shift);
+        let fk = focused_key(&rt).expect("focus stays inside alert dialog on Shift+Tab");
+        assert_ne!(fk, "ad-outside");
+        assert_ne!(fk, "open-alert");
+    }
+
+    // Outside click does not dismiss AlertDialog.
+    rt.pointer_down(10.0, 10.0);
+    rt.pointer_up(10.0, 10.0);
+    settle(&mut rt);
+    assert!(rt.state.open);
+
+    // Escape cancels and returns focus to trigger.
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.cancelled, 1);
+    settle(&mut rt);
+    assert_eq!(focused_key(&rt).as_deref(), Some("open-alert"));
+
+    // Confirm closes and returns focus to trigger.
+    click_key(&mut rt, "open-alert");
+    click_key(&mut rt, "confirm");
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.confirmed, 1);
+    settle(&mut rt);
+    assert_eq!(focused_key(&rt).as_deref(), Some("open-alert"));
+}
+
+#[test]
+fn popover_keyboard_escape_and_focus_return() {
+    struct App {
+        open: bool,
+        actions: usize,
+        closes: usize,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let pop = Popover::new("kpop")
+            .open(s.open)
+            .focus_return_key("kpop-btn")
+            .title("Quick settings")
+            .trigger(
+                crate::components::Button::new("Open popover")
+                    .key("kpop-btn")
+                    .on_press(|a: &mut App| a.open = !a.open)
+                    .build(k),
+            )
+            .child(
+                crate::components::Button::new("Apply")
+                    .key("kpop-apply")
+                    .on_press(|a: &mut App| a.actions += 1)
+                    .build(k),
+            )
+            .on_close(|a: &mut App| {
+                a.open = false;
+                a.closes += 1;
+            })
+            .build(k, &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(pop), layer)
+    }
+
+    let mut rt = Runtime::new(
+        App {
+            open: false,
+            actions: 0,
+            closes: 0,
+        },
+        view,
+        (640.0, 420.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "kpop-btn");
+    assert!(rt.state.open);
+
+    // Focus inner action button via keyboard and activate it.
+    let mut reached_apply = false;
+    for _ in 0..5 {
+        press_key(&mut rt, Key::Tab);
+        if focused_key(&rt).as_deref() == Some("kpop-apply") {
+            reached_apply = true;
+            break;
+        }
+    }
+    assert!(reached_apply, "Tab should reach kpop-apply inside popover");
+    press_key(&mut rt, Key::Text(" ".to_owned()));
+    assert_eq!(rt.state.actions, 1);
+
+    // Escape closes popover and returns focus to trigger.
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+    assert_eq!(rt.state.closes, 1);
+    settle(&mut rt);
+    assert_eq!(focused_key(&rt).as_deref(), Some("kpop-btn"));
+}

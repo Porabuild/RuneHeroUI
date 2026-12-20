@@ -14,13 +14,14 @@ export function installHostBridge(onUpdate) {
         const data = event.data;
         if (!data || typeof data !== "object") return;
         if (data.type === "runeheroui:set-theme" && typeof data.dark === "boolean") {
-            onUpdate(data.dark ? "dark" : "light", "", "", "");
+            onUpdate(data.dark ? "dark" : "light", "", "", "", "");
         } else if (data.type === "runeheroui:set-view") {
             onUpdate(
                 typeof data.theme === "string" ? data.theme : "",
                 typeof data.category === "string" ? data.category : "",
                 typeof data.tile === "string" ? data.tile : "",
                 typeof data.state === "string" ? data.state : "",
+                typeof data.component === "string" ? data.component : "",
             );
         }
     });
@@ -43,6 +44,7 @@ pub fn start() {
     let init_category = read_query_param("category");
     let init_tile = read_query_param("tile");
     let init_state = read_query_param("state");
+    let init_component = read_query_param("component");
     let init_embed = read_query_param("embed");
     let embedded = init_embed == "1" || init_embed == "true";
 
@@ -54,18 +56,29 @@ pub fn start() {
         || !init_category.is_empty()
         || !init_tile.is_empty()
         || !init_state.is_empty()
+        || !init_component.is_empty()
     {
         handle.update(move |s, _tx| {
             s.embedded = embedded;
-            s.apply_query(&init_theme, &init_category, &init_tile, &init_state);
+            s.apply_query(
+                &init_theme,
+                &init_category,
+                &init_tile,
+                &init_state,
+                &init_component,
+            );
         });
     }
 
     let bridge_handle = handle;
-    let on_update = Closure::<dyn FnMut(String, String, String, String)>::new(
-        move |theme: String, category: String, tile: String, state_slug: String| {
+    let on_update = Closure::<dyn FnMut(String, String, String, String, String)>::new(
+        move |theme: String,
+              category: String,
+              tile: String,
+              state_slug: String,
+              component: String| {
             bridge_handle.update(move |s, _tx| {
-                s.apply_query(&theme, &category, &tile, &state_slug);
+                s.apply_query(&theme, &category, &tile, &state_slug, &component);
             });
         },
     );

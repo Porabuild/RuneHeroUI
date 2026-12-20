@@ -1,0 +1,106 @@
+name: Rune Upstream Canary
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rune-upstream-canary
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  canary:
+    name: Check latest anomalyco/rune dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Linux runtime libraries for Rune
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mesa-vulkan-drivers \
+            libvulkan1 \
+            libxkbcommon-dev \
+            libwayland-dev
+
+      - name: Install Rust 1.100.1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-rune-canary
+          cache-on-failure: true
+
+      - name: Bump Cargo.toml to latest anomalyco/rune dev
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST_REV="$(gh api repos/anomalyco/rune/commits/dev --jq '.sha')"
+          PINNED_REV="$(python3 -c '
+          import re
+          from pathlib import Path
+          text = Path("Cargo.toml").read_text(encoding="utf-8")
+          revs = sorted(set(re.findall(r"git = \"https://github\.com/anomalyco/rune\", rev = \"([0-9a-f]{40})\"", text)))
+          assert len(revs) == 1, f"expected 1 unique pinned rev, found {revs}"
+          print(revs[0])
+          ')"
+          echo "pinned_rev=${PINNED_REV}" >> "$GITHUB_OUTPUT"
+          echo "latest_rev=${LATEST_REV}" >> "$GITHUB_OUTPUT"
+          python3 -c "
+          import re
+          from pathlib import Path
+          p = Path('Cargo.toml')
+          text = p.read_text(encoding='utf-8')
+          updated, n = re.subn(
+              r'(git = \"https://github\.com/anomalyco/rune\", rev = \")[0-9a-f]{40}(\")',
+              rf'\g<1>${LATEST_REV}\g<2>',
+              text,
+          )
+          assert n == 4, f'expected 4 anomalyco/rune rev pins, updated {n}'
+          p.write_text(updated, encoding='utf-8')
+          "
+          cargo update
+
+      - name: Check (all targets, all features)
+        run: cargo check --all-targets --all-features
+
+      - name: Test (lib, all features)
+        run: cargo test --lib --all-features
+
+      - name: Check WebAssembly gallery (wasm32)
+        run: cargo check --target wasm32-unknown-unknown --bin rune-heroui-gallery
+
+      - name: Write canary summary
+        if: always()
+        env:
+          PINNED_REV: ${{ steps.bump.outputs.pinned_rev }}
+          LATEST_REV: ${{ steps.bump.outputs.latest_rev }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Rune Upstream Canary"
+            echo ""
+            echo "- **Pinned rev:** \`${PINNED_REV:-unknown}\`"
+            echo "- **Upstream \`dev\` HEAD:** \`${LATEST_REV:-unknown}\`"
+            echo "- **Status:** \`${JOB_STATUS}\`"
+            if [ -n "${PINNED_REV}" ] && [ "${PINNED_REV}" = "${LATEST_REV}" ]; then
+              echo "- **Delta:** Already at upstream \`dev\` HEAD."
+            elif [ -n "${PINNED_REV}" ] && [ -n "${LATEST_REV}" ]; then
+              echo "- **Compare:** https://github.com/anomalyco/rune/compare/${PINNED_REV}...${LATEST_REV}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

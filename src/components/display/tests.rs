@@ -910,3 +910,98 @@ fn table_renders_primary_tray_handles_sort_selection_and_disabled_rows() {
     press_key(&mut rt, "tbl/body/row-zoey");
     assert_eq!(rt.state.selected.as_deref(), Some("tony"));
 }
+
+#[test]
+fn table_keyboard_sort_and_row_selection() {
+    use crate::core::SelectionMode;
+
+    #[derive(Default)]
+    struct State {
+        sorted: Option<String>,
+        selected: Option<String>,
+    }
+
+    fn view(state: &State, _: &mut Cx<State>) -> El {
+        let k = kit(false);
+        let mut table = Table::new()
+            .key("ktbl")
+            .label("Team")
+            .w(320.0)
+            .column(TableColumn::new("Name").sortable(true))
+            .column(TableColumn::new("Role"))
+            .selection_mode(SelectionMode::Single)
+            .on_sort(|s: &mut State, col| s.sorted = Some(col.to_owned()))
+            .on_selection_change(|s: &mut State, key| s.selected = Some(key.to_owned()))
+            .row(
+                TableRow::new("tony")
+                    .text_value("Tony Reichert")
+                    .text_cell("Tony Reichert")
+                    .text_cell("CEO"),
+            )
+            .row(
+                TableRow::new("locked")
+                    .text_value("Locked Row")
+                    .text_cell("Locked Row")
+                    .text_cell("Disabled")
+                    .disabled(true),
+            )
+            .row(
+                TableRow::new("jane")
+                    .text_value("Jane Fisher")
+                    .text_cell("Jane Fisher")
+                    .text_cell("Designer"),
+            );
+        if let Some(sel) = &state.selected {
+            table = table.selected_keys([sel.as_str()]);
+        }
+        col().child(table.build(k))
+    }
+
+    let mut rt = Runtime::new(State::default(), view, (400.0, 260.0), Env::new(false, 1.0));
+    rt.frame(0.0);
+    rt.settle_all();
+
+    // Tab to sortable column header and activate via Enter.
+    rt.key(rune::KeyEvent {
+        key: rune::Key::Tab,
+        mods: rune::Mods::default(),
+    });
+    rt.frame(0.0);
+    rt.key(rune::KeyEvent {
+        key: rune::Key::Enter,
+        mods: rune::Mods::default(),
+    });
+    rt.frame(0.0);
+    assert_eq!(rt.state.sorted.as_deref(), Some("name"));
+
+    // Tab to first enabled row and select with Enter; Tab skips disabled row to jane.
+    rt.key(rune::KeyEvent {
+        key: rune::Key::Tab,
+        mods: rune::Mods::default(),
+    });
+    rt.frame(0.0);
+    rt.key(rune::KeyEvent {
+        key: rune::Key::Enter,
+        mods: rune::Mods::default(),
+    });
+    rt.frame(0.0);
+    assert_eq!(rt.state.selected.as_deref(), Some("tony"));
+
+    rt.key(rune::KeyEvent {
+        key: rune::Key::Tab,
+        mods: rune::Mods::default(),
+    });
+    rt.frame(0.0);
+    let focused = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.focused)
+        .and_then(|e| e.key);
+    assert_eq!(focused.as_deref(), Some("row-jane"));
+    rt.key(rune::KeyEvent {
+        key: rune::Key::Text(" ".to_owned()),
+        mods: rune::Mods::default(),
+    });
+    rt.frame(0.0);
+    assert_eq!(rt.state.selected.as_deref(), Some("jane"));
+}

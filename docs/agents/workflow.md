@@ -14,8 +14,10 @@ Read this guide before every implementation task.
 - `gallery/` — `rune-heroui-gallery` binary with 25 shell scenes, 66
   `tile:<slug>` scenes, 18 `state:<name>` scenes, and headless runtime tests.
 - `examples/` — runnable `hello`, `form`, `theme_switch`, and `workspace` examples.
-- `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, and
-  `sync_lucide.py`.
+- `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, `build_wasm.py`
+  (`[profile.wasm-release]`), `release.py`, and `sync_lucide.py`.
+- `.github/workflows/` — `ci.yml`, `docs.yml`, `prepare-release.yml`,
+  `release.yml`, and weekly non-blocking `rune-canary.yml`.
 
 ## Project invariants
 

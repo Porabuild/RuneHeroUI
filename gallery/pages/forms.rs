@@ -14,7 +14,42 @@ use rune_heroui::{
 use crate::state::GalleryState;
 use crate::ui::{page_header, section_card, wrap_row};
 
+pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
+    match slug {
+        "switch" | "checkboxgroup" | "radiogroup" => Some(toggles_card(s, k)),
+        "slider" | "progressbar" | "meter" => Some(meters_card(s, k)),
+        "searchfield" | "fieldset" => Some(search_fieldset_card(s, k)),
+        "checkbox" | "textfield" | "form" | "input" | "inputgroup" | "inputotp"
+        | "label-messages" | "numberfield" | "textarea" => Some(input_cards(s, k).0),
+        "listbox" => Some(input_cards(s, k).1),
+        _ => None,
+    }
+}
+
 pub fn view(s: &GalleryState, k: &Kit) -> El {
+    let toggles_card = toggles_card(s, k);
+    let meters_card = meters_card(s, k);
+    let search_fieldset_card = search_fieldset_card(s, k);
+    let (form_card, listbox_card) = input_cards(s, k);
+
+    col()
+        .key("page-forms")
+        .w_full()
+        .gap(20.0)
+        .child(page_header(
+            "forms-header",
+            "Forms & Data Entry",
+            "Accessible form primitives, sliders, meters, search, fieldset, OTP, and validation.",
+            k,
+        ))
+        .child(toggles_card)
+        .child(meters_card)
+        .child(search_fieldset_card)
+        .child(form_card)
+        .child(listbox_card)
+}
+
+fn toggles_card(s: &GalleryState, k: &Kit) -> El {
     let toggles_row = row()
         .key("forms-toggles-grid")
         .w_full()
@@ -98,15 +133,17 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 .build(k),
         );
 
-    let toggles_card = section_card(
+    section_card(
         "forms-toggles-card",
         "Switch, CheckboxGroup & RadioGroup",
         "Boolean and single-choice controls built on rune-kit with HeroUI v3 styling.",
         toggles_row,
         k,
-    );
+    )
+}
 
-    let meters_card = section_card(
+fn meters_card(s: &GalleryState, k: &Kit) -> El {
+    section_card(
         "forms-meters-card",
         "Slider, ProgressBar & Meter",
         "Drag the slider to update determinate progress bars, ring indicator, and threshold meter live.",
@@ -171,9 +208,11 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                     ),
             ),
         k,
-    );
+    )
+}
 
-    let search_fieldset_card = section_card(
+fn search_fieldset_card(s: &GalleryState, k: &Kit) -> El {
+    section_card(
         "forms-search-fieldset-card",
         "SearchField & Fieldset",
         "Clearable search box with Escape support and structured fieldset grouping.",
@@ -254,25 +293,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 ),
             ),
         k,
-    );
-
-    let (form_card, listbox_card) = input_cards(s, k);
-
-    col()
-        .key("page-forms")
-        .w_full()
-        .gap(20.0)
-        .child(page_header(
-            "forms-header",
-            "Forms & Data Entry",
-            "Accessible form primitives, sliders, meters, search, fieldset, OTP, and validation.",
-            k,
-        ))
-        .child(toggles_card)
-        .child(meters_card)
-        .child(search_fieldset_card)
-        .child(form_card)
-        .child(listbox_card)
+    )
 }
 
 /// Above-the-fold view showing `Field`, `Input`, `TextArea`, `InputGroup`, `InputOtp`, `NumberField`, `Form`, and `ListBox`.

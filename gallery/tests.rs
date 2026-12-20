@@ -494,31 +494,97 @@ fn reduced_motion_sweep_across_animated_scenes() {
 fn apply_query_routes_theme_tile_state_and_category() {
     let mut state = GalleryState::new();
 
-    state.apply_query("dark", "buttons", "", "");
+    state.apply_query("dark", "buttons", "", "", "");
     assert_eq!(state.appearance, Some(Appearance::Dark));
     assert_eq!(state.category, Category::Buttons);
     assert_eq!(state.tile, None);
     assert_eq!(state.state_tile, None);
+    assert_eq!(state.component, None);
 
-    state.apply_query("light", "", "modal", "");
+    state.apply_query("light", "", "modal", "", "");
     assert_eq!(state.appearance, Some(Appearance::Light));
     assert_eq!(state.tile, Some("modal"));
     assert_eq!(state.state_tile, None);
+    assert_eq!(state.component, None);
 
-    state.apply_query("system", "", "", "button-variants");
+    state.apply_query("system", "", "", "button-variants", "");
     assert_eq!(state.appearance, None);
     assert_eq!(state.tile, None);
     assert_eq!(state.state_tile, Some("button-variants"));
+    assert_eq!(state.component, None);
 
-    state.apply_query("unknown", "nonexistent", "nonexistent", "");
+    state.apply_query("unknown", "nonexistent", "nonexistent", "", "nonexistent");
     assert_eq!(state.appearance, None);
     assert_eq!(state.state_tile, Some("button-variants"));
+    assert_eq!(state.component, None);
 
-    state.apply_query("dark", "overview", "", "");
+    state.apply_query("dark", "buttons", "", "", "slider");
+    assert_eq!(state.appearance, Some(Appearance::Dark));
+    assert_eq!(state.category, Category::Forms);
+    assert_eq!(state.tile, None);
+    assert_eq!(state.state_tile, None);
+    assert_eq!(state.component, Some("slider"));
+
+    state.apply_query("dark", "overview", "", "", "");
     assert_eq!(state.appearance, Some(Appearance::Dark));
     assert_eq!(state.category, Category::Overview);
     assert_eq!(state.tile, None);
     assert_eq!(state.state_tile, None);
+    assert_eq!(state.component, None);
+}
+
+#[test]
+fn focused_component_renders_all_69_slugs_cleanly() {
+    assert_eq!(crate::pages::COMPONENT_SPECS.len(), 69);
+    let mut rt = build_app().headless_runtime((778.0, 480.0), Env::new(true, 1.0));
+    rt.update(|s, _| {
+        s.embedded = true;
+    });
+
+    for &(slug, display_name, expected_cat) in crate::pages::COMPONENT_SPECS {
+        rt.update(|s, _| {
+            s.apply_query("dark", "", "", "", slug);
+        });
+        settle(&mut rt);
+
+        assert_eq!(rt.state.component, Some(slug));
+        assert_eq!(rt.state.category, expected_cat);
+        assert!(
+            find_el(&rt, "focused-root").is_some(),
+            "missing focused-root for `{slug}`"
+        );
+        assert!(
+            find_el(&rt, "focused-full-category").is_some(),
+            "missing focused-full-category for `{slug}`"
+        );
+        assert!(
+            find_el(&rt, "gallery-sidebar").is_none(),
+            "focused mode must omit sidebar for `{slug}`"
+        );
+        assert!(
+            find_el(&rt, "focused-component-chip").is_some(),
+            "missing focused chip for `{slug}` ({display_name})"
+        );
+    }
+
+    // Clicking "Full category" clears focused mode and stays on the component's category.
+    rt.update(|s, _| {
+        s.apply_query("dark", "", "", "", "slider");
+    });
+    settle(&mut rt);
+    let btn = find_el(&rt, "focused-full-category").expect("full category button");
+    rt.pointer_down(
+        btn.rect[0] + btn.rect[2] * 0.5,
+        btn.rect[1] + btn.rect[3] * 0.5,
+    );
+    rt.pointer_up(
+        btn.rect[0] + btn.rect[2] * 0.5,
+        btn.rect[1] + btn.rect[3] * 0.5,
+    );
+    settle(&mut rt);
+    assert_eq!(rt.state.component, None);
+    assert_eq!(rt.state.category, Category::Forms);
+    assert!(find_el(&rt, "gallery-sidebar").is_some());
 }
 
 #[test]

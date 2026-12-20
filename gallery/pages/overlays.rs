@@ -13,6 +13,16 @@ use rune_heroui::{
 use crate::state::GalleryState;
 use crate::ui::{page_header, section_card, wrap_row};
 
+pub fn render_component(slug: &str, s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> Option<El> {
+    match slug {
+        "modal" | "alertdialog" | "drawer" => Some(dialogs_card(s, k, layer)),
+        "popover" | "tooltip" | "hovercard" | "dropdown" => Some(anchored_card(s, k, layer)),
+        "select" | "combobox" | "autocomplete" => Some(pickers_card(s, k, layer)),
+        "toast" | "commandpalette" => Some(toasts_card(k)),
+        _ => None,
+    }
+}
+
 pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let status_banner = Alert::new("Overlay layer status")
         .key("overlays-status-alert")
@@ -20,6 +30,29 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .description(&s.overlay_last_event)
         .build(k);
 
+    let dialogs_card = dialogs_card(s, k, layer);
+    let anchored_card = anchored_card(s, k, layer);
+    let pickers_card = pickers_card(s, k, layer);
+    let toasts_card = toasts_card(k);
+
+    col()
+        .key("page-overlays")
+        .w_full()
+        .gap(20.0)
+        .child(page_header(
+            "overlays-header",
+            "Overlays & Layers",
+            "Every overlay renders cleanly via layer: Vec<El> passed into rune_heroui::kit::root(body, layer).",
+            k,
+        ))
+        .child(status_banner)
+        .child(dialogs_card)
+        .child(anchored_card)
+        .child(pickers_card)
+        .child(toasts_card)
+}
+
+fn dialogs_card(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let modal_trigger = Modal::new("demo-modal")
         .open(s.modal_open)
         .size(ModalSize::Md)
@@ -166,7 +199,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         );
     }
 
-    let dialogs_card = section_card(
+    section_card(
         "overlays-dialogs-card",
         "Modal, AlertDialog & Drawer",
         "Full-layer modal sheets with scrim backdrops, focus handling, and side placement switching.",
@@ -181,8 +214,10 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
             )
             .child(drawer_sides),
         k,
-    );
+    )
+}
 
+fn anchored_card(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let popover_el = Popover::new("demo-popover")
         .open(s.popover_open)
         .placement(Placement::BottomStart)
@@ -316,7 +351,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         })
         .build(k, layer);
 
-    let anchored_card = section_card(
+    section_card(
         "overlays-anchored-card",
         "Popover, Tooltip, HoverCard & Dropdown",
         "Anchored floating panels mounted into the shared layer vector.",
@@ -326,8 +361,10 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
             .child(hover_card_el)
             .child(dropdown_el),
         k,
-    );
+    )
+}
 
+fn pickers_card(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let select_el = Select::new("demo-select")
         .label("Target runtime")
         .placeholder("Select runtime…")
@@ -406,7 +443,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         })
         .build(k, layer);
 
-    let pickers_card = section_card(
+    section_card(
         "overlays-pickers-card",
         "Select, ComboBox & Autocomplete",
         "Searchable and static floating option pickers with live filtering and checkmark state.",
@@ -418,9 +455,11 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
             .child(combobox_el)
             .child(autocomplete_el),
         k,
-    );
+    )
+}
 
-    let toasts_card = section_card(
+fn toasts_card(k: &Kit) -> El {
+    section_card(
         "overlays-toasts-card",
         "ToastRegion & CommandPalette",
         "Push live status notifications into the bottom-end ToastRegion or launch the global Cmd/Ctrl+K palette.",
@@ -479,21 +518,5 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
                     .build(k),
             ),
         k,
-    );
-
-    col()
-        .key("page-overlays")
-        .w_full()
-        .gap(20.0)
-        .child(page_header(
-            "overlays-header",
-            "Overlays & Layers",
-            "Every overlay renders cleanly via layer: Vec<El> passed into rune_heroui::kit::root(body, layer).",
-            k,
-        ))
-        .child(status_banner)
-        .child(dialogs_card)
-        .child(anchored_card)
-        .child(pickers_card)
-        .child(toasts_card)
+    )
 }

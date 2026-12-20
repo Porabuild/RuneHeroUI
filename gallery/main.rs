@@ -279,6 +279,14 @@ fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {
         return kit::root(stage, layer);
     }
 
+    if let Some(slug) = s.component {
+        if let Some(card) = pages::render_focused_component(slug, s, &k, &mut layer) {
+            pages::mount_global_overlays(s, &k, dark, &mut layer);
+            let frame = ui::focused_shell(s, cx, &k, dark, slug, card);
+            return kit::root(frame, layer);
+        }
+    }
+
     let body = pages::render_category(s, &k, dark, &mut layer);
     pages::mount_global_overlays(s, &k, dark, &mut layer);
     let frame = ui::shell(s, cx, &k, dark, body);

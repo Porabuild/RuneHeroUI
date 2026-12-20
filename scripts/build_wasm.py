@@ -193,7 +193,17 @@ def optimize_wasm(wasm_path: Path) -> None:
         tmp_path = Path(tmp.name)
     try:
         proc = subprocess.run(
-            [wasm_opt, "-Oz", *WASM_OPT_FEATURES, str(wasm_path), "-o", str(tmp_path)],
+            [
+                wasm_opt,
+                "-Oz",
+                "--strip-debug",
+                "--strip-dwarf",
+                "--strip-producers",
+                *WASM_OPT_FEATURES,
+                str(wasm_path),
+                "-o",
+                str(tmp_path),
+            ],
             capture_output=True,
             text=True,
             check=False,
@@ -335,12 +345,8 @@ def main() -> int:
     if args.dev:
         profile = "debug"
     else:
-        profile = "release"
-        cargo_args.append("--release")
-        env.setdefault("CARGO_PROFILE_RELEASE_OPT_LEVEL", "z")
-        env.setdefault("CARGO_PROFILE_RELEASE_LTO", "fat")
-        env.setdefault("CARGO_PROFILE_RELEASE_CODEGEN_UNITS", "1")
-        env.setdefault("CARGO_PROFILE_RELEASE_PANIC", "abort")
+        profile = "wasm-release"
+        cargo_args.extend(["--profile", profile])
 
     subprocess.run(cargo_args, cwd=ROOT, env=env, check=True)
     raw_wasm = ROOT / "target" / "wasm32-unknown-unknown" / profile / "rune-heroui-gallery.wasm"

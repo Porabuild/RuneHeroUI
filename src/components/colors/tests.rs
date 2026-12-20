@@ -473,3 +473,69 @@ fn color_picker_toggles_popover_and_closes_on_escape() {
     press_key(&mut rt, Key::Escape);
     assert!(!rt.state.open);
 }
+
+#[test]
+fn color_picker_keyboard_slider_field_and_escape() {
+    struct App {
+        color: PickerColor,
+        open: bool,
+        hex: TextEdit,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        let k = kit(false);
+        let mut layer = Vec::new();
+        let el = col().padding(16.0).child(
+            ColorPicker::new("kcp", s.color)
+                .label("Accent")
+                .open(s.open)
+                .show_alpha(true)
+                .hex_field(&s.hex)
+                .on_toggle(|s: &mut App| s.open = !s.open)
+                .on_close(|s: &mut App| s.open = false)
+                .on_change(|s: &mut App, c| {
+                    s.color = c;
+                    s.hex = TextEdit::new(c.to_hex());
+                })
+                .build(k, &mut layer),
+        );
+        rune_kit::root(el, layer)
+    }
+
+    let initial = PickerColor::from_hex("#0085F5").expect("valid hex");
+    let mut rt = Runtime::new(
+        App {
+            color: initial,
+            open: true,
+            hex: TextEdit::new("#0085F5"),
+        },
+        view,
+        (400.0, 520.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+    rt.settle_all();
+    rt.frame(1.0 / 60.0);
+
+    // Focus the hue slider and step hue upward with ArrowRight.
+    let hue_before = rt.state.color.hue;
+    rt.update(|_, tx| tx.focus("kcp/hue", true));
+    rt.frame(0.0);
+    press_key(&mut rt, Key::Right);
+    assert!(
+        (rt.state.color.hue - hue_before).abs() > 0.01,
+        "ArrowRight on kcp/hue should shift hue (before={hue_before}, after={})",
+        rt.state.color.hue
+    );
+
+    // Focus the 2D color area and adjust saturation/brightness with ArrowLeft.
+    let color_before_area = rt.state.color;
+    rt.update(|_, tx| tx.focus("kcp/area", true));
+    rt.frame(0.0);
+    press_key(&mut rt, Key::Left);
+    assert_ne!(rt.state.color, color_before_area);
+
+    // Escape closes the open ColorPicker popover.
+    press_key(&mut rt, Key::Escape);
+    assert!(!rt.state.open);
+}

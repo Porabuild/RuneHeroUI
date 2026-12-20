@@ -59,6 +59,171 @@ pub fn shell(s: &GalleryState, cx: &mut Cx<GalleryState>, k: &Kit, dark: bool, b
         .child(split)
 }
 
+/// Compact sidebar-free shell for focused `?component=<slug>` interactive embeds.
+pub fn focused_shell(
+    s: &GalleryState,
+    cx: &mut Cx<GalleryState>,
+    k: &Kit,
+    dark: bool,
+    slug: &str,
+    card: El,
+) -> El {
+    let [top, right, bottom, left] = cx.safe_area();
+    let bottom = bottom.max(cx.keyboard_inset());
+    let width = cx.window_size().0;
+    let narrow = width < 640.0;
+    let display_name = crate::pages::match_component(slug).map_or(slug, |(_, name, _)| name);
+
+    let mut presets = row()
+        .key("focused-accent-presets")
+        .role("group")
+        .label("Accent theme presets")
+        .gap(4.0)
+        .center_y();
+    for preset in AccentPreset::ALL {
+        let active = s.accent == preset;
+        let dot = el()
+            .key(format!("focused-swatch-{}", preset.id()))
+            .size(10.0, 10.0)
+            .radius(5.0)
+            .fill(preset.swatch(dark))
+            .a11y_hidden();
+        presets = presets.child(
+            Button::new(preset.label())
+                .key(format!("focused-preset-{}", preset.id()))
+                .variant(if active {
+                    Variant::Secondary
+                } else {
+                    Variant::Ghost
+                })
+                .size(Size::Sm)
+                .is_icon_only(true)
+                .leading(dot)
+                .help(preset.label())
+                .on_press(move |st: &mut GalleryState| st.accent = preset)
+                .build(k),
+        );
+    }
+
+    let mut controls = row()
+        .key("focused-controls")
+        .gap(8.0)
+        .center_y()
+        .shrink()
+        .child(presets);
+    if !s.embedded {
+        let theme_label = if dark { "Light" } else { "Dark" };
+        let theme_icon = if dark {
+            rune_heroui::IconName::Sun
+        } else {
+            rune_heroui::IconName::Moon
+        };
+        controls = controls.child(
+            Button::icon_only(theme_icon, theme_label)
+                .key("focused-theme-toggle")
+                .variant(Variant::Outline)
+                .size(Size::Sm)
+                .help(theme_label)
+                .on_press(move |st: &mut GalleryState| st.toggle_appearance(dark))
+                .build(k),
+        );
+    }
+    controls = controls.child(
+        Button::new("Full category")
+            .key("focused-full-category")
+            .variant(Variant::Tertiary)
+            .size(Size::Sm)
+            .trailing_icon(rune_heroui::IconName::ArrowUpRight)
+            .on_press(|st: &mut GalleryState| st.component = None)
+            .build(k),
+    );
+
+    let title_group = row()
+        .key("focused-title-group")
+        .gap(8.0)
+        .center_y()
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .child(
+            row()
+                .key("focused-logo")
+                .size(26.0, 26.0)
+                .radius(k.radius.md)
+                .fill(k.c.bg_accent)
+                .center()
+                .child(
+                    HeroIcon::new(rune_heroui::IconName::Sparkles)
+                        .size_px(14.0)
+                        .color(k.c.submit_fg)
+                        .build(k),
+                ),
+        )
+        .child(
+            Chip::new(display_name)
+                .key("focused-component-chip")
+                .variant(ChipVariant::Soft)
+                .color(Color::Accent)
+                .size(Size::Sm)
+                .build(k),
+        );
+
+    let bar = row()
+        .key("focused-topbar")
+        .role("banner")
+        .w_full()
+        .min_h(46.0)
+        .px(if narrow { 12.0 } else { 16.0 })
+        .py(6.0)
+        .gap(10.0)
+        .center_y()
+        .justify_between()
+        .fill(k.c.layer_01)
+        .child(title_group)
+        .child(controls);
+
+    let stage = col()
+        .key("focused-scroll")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .padding(if narrow { 12.0 } else { 20.0 })
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
+        .child(card)
+        .scroll_bar(k);
+
+    col()
+        .key("focused-root")
+        .w_full()
+        .h_full()
+        .pt(top)
+        .pr(right)
+        .pb(bottom)
+        .pl(left)
+        .fill(k.c.page)
+        .child(bar)
+        .child(
+            el().key("focused-top-rule")
+                .w_full()
+                .h(1.0)
+                .fill(k.c.border_muted)
+                .a11y_hidden(),
+        )
+        .child(
+            col()
+                .key("focused-stage")
+                .role("main")
+                .label(display_name)
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .fill(k.c.page)
+                .child(stage),
+        )
+}
+
 fn topbar(s: &GalleryState, k: &Kit, dark: bool, compact: bool, narrow: bool) -> El {
     let mut heading_row = row().gap(8.0).center_y().shrink().min_w(0.0);
     if !narrow {

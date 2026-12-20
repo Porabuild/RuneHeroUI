@@ -42,7 +42,46 @@ const ICON_SHOWCASE: [(&str, IconName); 24] = [
     ("Info", IconName::Info),
 ];
 
+pub fn render_component(slug: &str, s: &GalleryState, k: &Kit) -> Option<El> {
+    match slug {
+        "surface" | "card" => Some(surface_card(k)),
+        "typography" => Some(typo_card(k)),
+        "separator" => Some(sep_card(k)),
+        "progresscircle" | "table" => Some(progress_table_card(s, k)),
+        "skeleton" | "spinner" | "scrollshadow" => Some(extras_cards(s, k).0),
+        "heroicon" => Some(extras_cards(s, k).1),
+        "alert" => Some(extras_cards(s, k).2),
+        "avatar" => Some(extras_cards(s, k).3),
+        _ => None,
+    }
+}
+
 pub fn view(s: &GalleryState, k: &Kit) -> El {
+    let surface_card = surface_card(k);
+    let typo_card = typo_card(k);
+    let progress_table_card = progress_table_card(s, k);
+    let (feedback_card, icon_card, alert_card, avatar_card) = extras_cards(s, k);
+
+    col()
+        .key("page-surfaces")
+        .w_full()
+        .gap(20.0)
+        .child(page_header(
+            "surfaces-header",
+            "Surfaces & Display",
+            "Containers, typography, tables, loaders, vector icons, alerts, and avatars.",
+            k,
+        ))
+        .child(surface_card)
+        .child(typo_card)
+        .child(progress_table_card)
+        .child(feedback_card)
+        .child(icon_card)
+        .child(alert_card)
+        .child(avatar_card)
+}
+
+fn surface_card(k: &Kit) -> El {
     let mut surface_row = wrap_row("surface-prominences", 12.0);
     for p in Prominence::ALL {
         let mut tile = Surface::new()
@@ -101,14 +140,16 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         );
     }
 
-    let surface_card = section_card(
+    section_card(
         "surfaces-ladder-card",
         "Surface & Card Ladder",
         "Background prominence steps for layered containers in light and dark appearances.",
         col().w_full().gap(16.0).child(surface_row).child(card_row),
         k,
-    );
+    )
+}
 
+fn typo_card(k: &Kit) -> El {
     let mut headings = col().key("typo-headings").w_full().gap(4.0);
     for level in HeadingLevel::ALL {
         headings = headings.child(
@@ -147,7 +188,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 .child(Code::new("cargo test --all-features").build(k)),
         );
 
-    let typo_card = section_card(
+    section_card(
         "surfaces-typo-card",
         "Typography & Separator",
         "Semantic headings H1–H6, body text scales, inline Code chip, and Separator variants.",
@@ -180,8 +221,10 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                     .child(Text::new("Right").size(TextSize::Xs).build(k)),
             ),
         k,
-    );
+    )
+}
 
+fn progress_table_card(s: &GalleryState, k: &Kit) -> El {
     let progress_circle_row = wrap_row("surfaces-progress-circle-row", 16.0)
         .child(
             ProgressCircle::new()
@@ -283,7 +326,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         table_builder = table_builder.selected_keys([sel.clone()]);
     }
 
-    let progress_table_card = section_card(
+    section_card(
         "surfaces-progress-table-card",
         "ProgressCircle & Table",
         "Circular determinate/indeterminate progress rings and primary tray data table.",
@@ -293,32 +336,11 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
             .child(progress_circle_row)
             .child(table_builder.build(k)),
         k,
-    );
-
-    let (feedback_card, icon_card, alert_card, avatar_card) = extras_cards(s, k);
-
-    col()
-        .key("page-surfaces")
-        .w_full()
-        .gap(20.0)
-        .child(page_header(
-            "surfaces-header",
-            "Surfaces & Display",
-            "Containers, typography, tables, loaders, vector icons, alerts, and avatars.",
-            k,
-        ))
-        .child(surface_card)
-        .child(typo_card)
-        .child(progress_table_card)
-        .child(feedback_card)
-        .child(icon_card)
-        .child(alert_card)
-        .child(avatar_card)
+    )
 }
 
-/// Above-the-fold view showing `Separator`, `Skeleton`, `Spinner`, `ScrollShadow`, `HeroIcon`, `Alert`, and `Avatar`.
-pub fn view_extras(s: &GalleryState, k: &Kit) -> El {
-    let sep_card = section_card(
+fn sep_card(k: &Kit) -> El {
+    section_card(
         "surfaces-sep-card",
         "Separator",
         "Horizontal and vertical dividers across prominence variants.",
@@ -356,8 +378,12 @@ pub fn view_extras(s: &GalleryState, k: &Kit) -> El {
                     .child(Text::new("Right").size(TextSize::Xs).build(k)),
             ),
         k,
-    );
+    )
+}
 
+/// Above-the-fold view showing `Separator`, `Skeleton`, `Spinner`, `ScrollShadow`, `HeroIcon`, `Alert`, and `Avatar`.
+pub fn view_extras(s: &GalleryState, k: &Kit) -> El {
+    let sep_card = sep_card(k);
     let (feedback_card, icon_card, alert_card, avatar_card) = extras_cards(s, k);
 
     col()
