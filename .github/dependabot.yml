@@ -10,9 +10,17 @@ updates:
       # before those releases exist; keep the action pinned to a master SHA and
       # manage the Rust toolchain version via the explicit `toolchain:` input.
       - dependency-name: "dtolnay/rust-toolchain"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      cargo:
+        patterns:
+          - "*"
