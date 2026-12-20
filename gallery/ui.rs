@@ -10,14 +10,19 @@ use rune_heroui::{
 
 use crate::state::{AccentPreset, Category, GalleryState};
 
-/// Draws the gallery shell: top toolbar, HeroUI sidebar navigation, and scrollable stage.
+const RUNE_SHORT_REV: &str = "2d290c8";
+
+/// Draws the gallery shell: top toolbar, sidebar navigation, and scrollable stage.
 pub fn shell(s: &GalleryState, cx: &mut Cx<GalleryState>, k: &Kit, dark: bool, body: El) -> El {
     let [top, right, bottom, left] = cx.safe_area();
     let bottom = bottom.max(cx.keyboard_inset());
+    let width = cx.window_size().0;
+    let compact = width < 960.0 || s.embedded;
+    let narrow = width < 680.0;
 
-    let bar = topbar(s, k, dark);
-    let side = sidebar(s, k, dark);
-    let stage = main_stage(s, k, body);
+    let bar = topbar(s, k, dark, compact, narrow);
+    let side = sidebar(s, k, dark, narrow);
+    let stage = main_stage(s, k, body, narrow);
 
     let split = row()
         .key("gallery-body")
@@ -54,65 +59,70 @@ pub fn shell(s: &GalleryState, cx: &mut Cx<GalleryState>, k: &Kit, dark: bool, b
         .child(split)
 }
 
-fn topbar(s: &GalleryState, k: &Kit, dark: bool) -> El {
+fn topbar(s: &GalleryState, k: &Kit, dark: bool, compact: bool, narrow: bool) -> El {
+    let mut heading_row = row().gap(8.0).center_y().shrink().min_w(0.0);
+    if !narrow {
+        heading_row = heading_row.child(
+            text("RuneHeroUI")
+                .font(TextStyle::new(14.5, 700.0).lh(18.0))
+                .color(k.c.text_base)
+                .single_line(),
+        );
+    }
+    heading_row = heading_row.child(
+        Chip::new(s.category.label())
+            .key("topbar-category-chip")
+            .variant(ChipVariant::Soft)
+            .color(Color::Accent)
+            .size(Size::Sm)
+            .build(k),
+    );
+
+    let mut heading_stack = col()
+        .key("topbar-heading-stack")
+        .gap(1.0)
+        .shrink()
+        .min_w(0.0)
+        .child(heading_row);
+    if !compact {
+        heading_stack = heading_stack.child(
+            text(s.category.subtitle())
+                .font(TextStyle::new(11.5, 400.0).lh(15.0))
+                .color(k.c.text_muted)
+                .shrink()
+                .truncate(),
+        );
+    }
+
+    let logo_px = if compact { 26.0 } else { 30.0 };
     let title_block = row()
         .key("topbar-title-group")
-        .gap(10.0)
+        .gap(if compact { 8.0 } else { 10.0 })
         .center_y()
+        .grow(1.0)
         .shrink()
         .min_w(0.0)
         .child(
             row()
                 .key("topbar-logo")
-                .size(30.0, 30.0)
+                .size(logo_px, logo_px)
                 .radius(k.radius.md)
                 .fill(k.c.bg_accent)
                 .center()
                 .child(
                     HeroIcon::new(rune_heroui::IconName::Sparkles)
-                        .size_px(16.0)
+                        .size_px(if compact { 14.0 } else { 16.0 })
                         .color(k.c.submit_fg)
                         .build(k),
                 ),
         )
-        .child(
-            col()
-                .key("topbar-heading-stack")
-                .gap(1.0)
-                .shrink()
-                .min_w(0.0)
-                .child(
-                    row()
-                        .gap(8.0)
-                        .center_y()
-                        .child(
-                            text("RuneHeroUI")
-                                .font(TextStyle::new(14.5, 700.0).lh(18.0))
-                                .color(k.c.text_base),
-                        )
-                        .child(
-                            Chip::new(s.category.label())
-                                .key("topbar-category-chip")
-                                .variant(ChipVariant::Soft)
-                                .color(Color::Accent)
-                                .size(Size::Sm)
-                                .build(k),
-                        ),
-                )
-                .child(
-                    text(s.category.subtitle())
-                        .font(TextStyle::new(11.5, 400.0).lh(15.0))
-                        .color(k.c.text_muted)
-                        .shrink()
-                        .truncate(),
-                ),
-        );
+        .child(heading_stack);
 
     let mut presets = row()
         .key("topbar-accent-presets")
         .role("group")
         .label("Accent theme presets")
-        .gap(6.0)
+        .gap(if compact { 4.0 } else { 6.0 })
         .center_y();
     for preset in AccentPreset::ALL {
         let active = s.accent == preset;
@@ -122,71 +132,108 @@ fn topbar(s: &GalleryState, k: &Kit, dark: bool) -> El {
             .radius(5.0)
             .fill(preset.swatch(dark))
             .a11y_hidden();
-        let btn = Button::new(preset.label())
-            .key(format!("preset-{}", preset.id()))
-            .variant(if active {
-                Variant::Secondary
-            } else {
-                Variant::Ghost
-            })
-            .size(Size::Sm)
-            .leading(dot)
-            .on_press(move |st: &mut GalleryState| st.accent = preset)
-            .build(k);
+        let variant = if active {
+            Variant::Secondary
+        } else {
+            Variant::Ghost
+        };
+        let btn = if compact {
+            Button::new(preset.label())
+                .key(format!("preset-{}", preset.id()))
+                .variant(variant)
+                .size(Size::Sm)
+                .is_icon_only(true)
+                .leading(dot)
+                .help(preset.label())
+                .on_press(move |st: &mut GalleryState| st.accent = preset)
+                .build(k)
+        } else {
+            Button::new(preset.label())
+                .key(format!("preset-{}", preset.id()))
+                .variant(variant)
+                .size(Size::Sm)
+                .leading(dot)
+                .on_press(move |st: &mut GalleryState| st.accent = preset)
+                .build(k)
+        };
         presets = presets.child(btn);
     }
 
-    let theme_btn = Button::new(if dark { "Light" } else { "Dark" })
-        .key("topbar-theme-toggle")
-        .variant(Variant::Outline)
-        .size(Size::Sm)
-        .leading_icon(if dark {
+    let palette_btn = if narrow {
+        Button::icon_only(rune_heroui::IconName::Search, "Search")
+            .key("topbar-command-palette")
+            .variant(Variant::Tertiary)
+            .size(Size::Sm)
+            .shortcut("⌘K")
+            .on_press(|st: &mut GalleryState| st.command_palette_open = true)
+            .build(k)
+    } else {
+        Button::new("Search")
+            .key("topbar-command-palette")
+            .variant(Variant::Tertiary)
+            .size(Size::Sm)
+            .leading_icon(rune_heroui::IconName::Search)
+            .trailing(
+                Kbd::new()
+                    .size(Size::Sm)
+                    .abbr(KbdKey::Command)
+                    .text("K")
+                    .build(k),
+            )
+            .on_press(|st: &mut GalleryState| st.command_palette_open = true)
+            .build(k)
+    };
+
+    let mut controls = row()
+        .key("topbar-controls")
+        .gap(if compact { 6.0 } else { 8.0 })
+        .center_y()
+        .shrink()
+        .child(presets);
+    if !s.embedded {
+        let theme_label = if dark { "Light" } else { "Dark" };
+        let theme_icon = if dark {
             rune_heroui::IconName::Sun
         } else {
             rune_heroui::IconName::Moon
-        })
-        .on_press(move |st: &mut GalleryState| st.toggle_appearance(dark))
-        .build(k);
-
-    let palette_btn = Button::new("Search")
-        .key("topbar-command-palette")
-        .variant(Variant::Tertiary)
-        .size(Size::Sm)
-        .leading_icon(rune_heroui::IconName::Search)
-        .trailing(
-            Kbd::new()
+        };
+        let theme_btn = if compact {
+            Button::icon_only(theme_icon, theme_label)
+                .key("topbar-theme-toggle")
+                .variant(Variant::Outline)
                 .size(Size::Sm)
-                .abbr(KbdKey::Command)
-                .text("K")
-                .build(k),
-        )
-        .on_press(|st: &mut GalleryState| st.command_palette_open = true)
-        .build(k);
+                .help(theme_label)
+                .on_press(move |st: &mut GalleryState| st.toggle_appearance(dark))
+                .build(k)
+        } else {
+            Button::new(theme_label)
+                .key("topbar-theme-toggle")
+                .variant(Variant::Outline)
+                .size(Size::Sm)
+                .leading_icon(theme_icon)
+                .on_press(move |st: &mut GalleryState| st.toggle_appearance(dark))
+                .build(k)
+        };
+        controls = controls.child(theme_btn);
+    }
+    controls = controls.child(palette_btn);
 
     row()
         .key("gallery-topbar")
         .role("banner")
         .w_full()
-        .min_h(58.0)
-        .px(16.0)
-        .py(8.0)
-        .gap(16.0)
+        .min_h(if compact { 46.0 } else { 58.0 })
+        .px(if narrow { 12.0 } else { 16.0 })
+        .py(if compact { 6.0 } else { 8.0 })
+        .gap(if compact { 10.0 } else { 16.0 })
         .center_y()
         .justify_between()
         .fill(k.c.layer_01)
         .child(title_block)
-        .child(
-            row()
-                .key("topbar-controls")
-                .gap(8.0)
-                .center_y()
-                .child(presets)
-                .child(theme_btn)
-                .child(palette_btn),
-        )
+        .child(controls)
 }
 
-fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
+fn sidebar(s: &GalleryState, k: &Kit, dark: bool, narrow: bool) -> El {
     let mut items = col().key("sidebar-nav-items").w_full().gap(4.0);
     for cat in Category::ALL {
         let active = s.category == cat;
@@ -211,8 +258,8 @@ fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
             .cursor(Cursor::Pointer)
             .w_full()
             .h(36.0)
-            .px(10.0)
-            .gap(10.0)
+            .px(if narrow { 8.0 } else { 10.0 })
+            .gap(if narrow { 8.0 } else { 10.0 })
             .radius(k.radius.md)
             .center_y()
             .fill(fill)
@@ -239,7 +286,7 @@ fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .padding(12.0)
+        .padding(if narrow { 8.0 } else { 12.0 })
         .gap(10.0)
         .scroll(ScrollSpec {
             stick_bottom: false,
@@ -273,7 +320,7 @@ fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
     let footer = col()
         .key("sidebar-footer")
         .w_full()
-        .padding(12.0)
+        .padding(if narrow { 8.0 } else { 12.0 })
         .gap(4.0)
         .child(
             el().key("sidebar-footer-rule")
@@ -293,10 +340,13 @@ fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
                         .single_line(),
                 )
                 .child(
-                    text("HeroUI v3.2.7 · Rune 30eb8ce")
-                        .font(TextStyle::new(11.0, 400.0).lh(15.0))
-                        .color(k.c.text_faint)
-                        .single_line(),
+                    text(format!(
+                        "v{} · Rune {RUNE_SHORT_REV}",
+                        env!("CARGO_PKG_VERSION")
+                    ))
+                    .font(TextStyle::new(11.0, 400.0).lh(15.0))
+                    .color(k.c.text_faint)
+                    .single_line(),
                 ),
         );
 
@@ -304,7 +354,7 @@ fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
         .key("gallery-sidebar")
         .role("navigation")
         .label("Gallery categories")
-        .w(224.0)
+        .w(if narrow { 164.0 } else { 224.0 })
         .h_full()
         .min_h(0.0)
         .fill(k.c.layer_01)
@@ -312,14 +362,14 @@ fn sidebar(s: &GalleryState, k: &Kit, dark: bool) -> El {
         .child(footer)
 }
 
-fn main_stage(s: &GalleryState, k: &Kit, body: El) -> El {
+fn main_stage(s: &GalleryState, k: &Kit, body: El, narrow: bool) -> El {
     let scroller = col()
         .key("gallery-scroll")
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .padding(24.0)
-        .gap(20.0)
+        .padding(if narrow { 16.0 } else { 24.0 })
+        .gap(if narrow { 14.0 } else { 20.0 })
         .scroll(ScrollSpec {
             stick_bottom: false,
         })

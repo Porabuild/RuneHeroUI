@@ -23,7 +23,7 @@ const CRATE_ROWS: [(&str, &str, &str, &str); 5] = [
         "rune-heroui::theme",
         env!("CARGO_PKG_VERSION"),
         "Tokens",
-        "HeroUI v3.2.7 palette, Lucide glyphs, Kit adapter",
+        "OKLCH palette, Lucide glyphs, Kit adapter",
     ),
     (
         "rune-heroui::components",
@@ -41,7 +41,7 @@ const CRATE_ROWS: [(&str, &str, &str, &str); 5] = [
         "rune-heroui-gallery",
         env!("CARGO_PKG_VERSION"),
         "App",
-        "Interactive desktop & headless showcase",
+        "Interactive desktop, headless & WebAssembly showcase",
     ),
 ];
 
@@ -53,13 +53,13 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .min_w(280.0)
         .gap(12.0)
         .child(
-            Text::new("HeroUI v3 Components")
+            Text::new("RuneHeroUI Components")
                 .size(TextSize::Sm)
                 .weight(TextWeight::Semibold)
                 .build(k),
         )
         .child(
-            Alert::new("HeroUI Alert")
+            Alert::new("RuneHeroUI Alert")
                 .key("interop-heroui-alert")
                 .status(AlertStatus::Success)
                 .description("Styled from HeroTokens attached via Kit::with_ext.")
@@ -75,7 +75,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                         .build(k),
                 )
                 .child(
-                    Badge::new("v3.2.7")
+                    Badge::new(concat!("v", env!("CARGO_PKG_VERSION")))
                         .variant(BadgeVariant::Primary)
                         .color(Color::Success)
                         .size(Size::Sm)
@@ -99,7 +99,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                         .build(k),
                 )
                 .child(
-                    Button::new("HeroUI Primary")
+                    Button::new("RuneHeroUI Primary")
                         .key("interop-heroui-btn")
                         .variant(Variant::Primary)
                         .size(Size::Sm)
@@ -109,9 +109,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
 
     let mut kit_callout = kit::Callout::info()
         .title("Native rune-kit Callout")
-        .description(
-            "Reads Palette, Elevation, Glyphs, and Metrics from the exact same HeroUI Kit.",
-        )
+        .description("Reads Palette, Elevation, Glyphs, and Metrics from the exact same Kit.")
         .on_close(|st: &mut GalleryState| st.interop_callout_open = false)
         .build(k)
         .key("interop-kit-callout");
@@ -180,7 +178,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
     let side_by_side = section_card(
         "interop-compare-card",
         "Side-by-Side Token Parity",
-        "HeroUI v3 components and native rune-kit widgets styled by the exact same to_kit(&theme).",
+        "RuneHeroUI components and native rune-kit widgets styled by the exact same to_kit(&theme).",
         row()
             .w_full()
             .gap(20.0)
@@ -231,7 +229,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
     let table_card = section_card(
         "interop-table-card",
         "Native rune-kit Table",
-        "High-density virtualized table inheriting HeroUI surfaces, borders, accent focus, and typography.",
+        "High-density virtualized table inheriting RuneHeroUI surfaces, borders, accent focus, and typography.",
         table,
         k,
     );
@@ -253,7 +251,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
     let tree_card = section_card(
         "interop-tree-card",
         "Native rune-kit FileTree",
-        "Expandable source tree rendered with Lucide kit_glyphs() and HeroUI selection tokens.",
+        "Expandable source tree rendered with Lucide kit_glyphs() and shared selection tokens.",
         col().w_full().gap(10.0).child(tree).child(
             Text::new(format!("Selected file: {}", s.interop_selected_file))
                 .size(TextSize::Xs)
@@ -271,7 +269,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .child(page_header(
             "interop-header",
             "rune-kit Interop",
-            "Compose HeroUI v3 aesthetics and rich rune-kit desktop primitives inside one unified Kit.",
+            "Compose RuneHeroUI components and rich rune-kit desktop primitives inside one unified Kit.",
             k,
         ))
         .child(side_by_side)

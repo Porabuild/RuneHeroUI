@@ -520,3 +520,56 @@ fn apply_query_routes_theme_tile_state_and_category() {
     assert_eq!(state.tile, None);
     assert_eq!(state.state_tile, None);
 }
+
+#[test]
+fn topbar_never_overlaps_at_compact_and_embedded_widths() {
+    let cases = [
+        (610.0, 440.0, false),
+        (610.0, 440.0, true),
+        (778.0, 480.0, true),
+        (1200.0, 800.0, false),
+    ];
+
+    for (width, height, embedded) in cases {
+        let mut rt = build_app().headless_runtime((width, height), Env::new(true, 1.0));
+        rt.update(|s, _| {
+            s.embedded = embedded;
+        });
+        settle(&mut rt);
+
+        let topbar = find_el(&rt, "gallery-topbar")
+            .unwrap_or_else(|| panic!("missing topbar at {width}x{height} embedded={embedded}"));
+        let title = find_el(&rt, "topbar-title-group")
+            .unwrap_or_else(|| panic!("missing title at {width}x{height} embedded={embedded}"));
+        let controls = find_el(&rt, "topbar-controls")
+            .unwrap_or_else(|| panic!("missing controls at {width}x{height} embedded={embedded}"));
+
+        assert!(
+            topbar.rect[3] <= 72.0,
+            "topbar height wrapped at {width}x{height} embedded={embedded}: {}",
+            topbar.rect[3]
+        );
+        assert!(
+            title.rect[0] + title.rect[2] <= controls.rect[0] + 1.0,
+            "title overlaps controls at {width}x{height} embedded={embedded}: title_end={} controls_start={}",
+            title.rect[0] + title.rect[2],
+            controls.rect[0]
+        );
+        assert!(
+            controls.rect[0] + controls.rect[2] <= width + 1.0,
+            "controls clipped at {width}x{height} embedded={embedded}: controls_end={} width={width}",
+            controls.rect[0] + controls.rect[2]
+        );
+        if embedded {
+            assert!(
+                find_el(&rt, "topbar-theme-toggle").is_none(),
+                "embedded mode should hide duplicate theme toggle at {width}x{height}"
+            );
+        } else {
+            assert!(
+                find_el(&rt, "topbar-theme-toggle").is_some(),
+                "standalone mode should render theme toggle at {width}x{height}"
+            );
+        }
+    }
+}

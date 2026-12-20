@@ -488,7 +488,7 @@ fn input_cards(s: &GalleryState, k: &Kit) -> (El, El) {
                 )
                 .item(
                     ListBoxItem::new("theme", "rune_heroui::theme")
-                        .description("HeroUI v3.2.7 tokens & Kit adapter")
+                        .description("OKLCH semantic tokens & Kit adapter")
                         .icon(IconName::Palette),
                 )
                 .item(

@@ -112,11 +112,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
     let mut headings = col().key("typo-headings").w_full().gap(4.0);
     for level in HeadingLevel::ALL {
         headings = headings.child(
-            Heading::new(
-                level,
-                format!("Heading H{} — HeroUI v3 scale", level.as_u8()),
-            )
-            .build(k),
+            Heading::new(level, format!("Heading H{} — type scale", level.as_u8())).build(k),
         );
     }
 
@@ -290,7 +286,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
     let progress_table_card = section_card(
         "surfaces-progress-table-card",
         "ProgressCircle & Table",
-        "Circular determinate/indeterminate progress rings and HeroUI Primary tray data table.",
+        "Circular determinate/indeterminate progress rings and primary tray data table.",
         col()
             .w_full()
             .gap(16.0)
