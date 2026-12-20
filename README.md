@@ -7,7 +7,7 @@
 
 Hybrid [HeroUI v3.2.7](https://www.heroui.com) design system built on [`anomalyco/rune`](https://github.com/anomalyco/rune) (`rune-kit` + `rune-headless`).
 
-RuneHeroUI `0.20.1` ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.100"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `cd842ba4d8ebfe06e99ce02c7d44a562d170eea7` with zero `[patch.crates-io]` entries.
+RuneHeroUI `0.20.2` ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.100"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `cd842ba4d8ebfe06e99ce02c7d44a562d170eea7` with zero `[patch.crates-io]` entries.
 
 - **Website & docs:** <https://porabuild.com/runeheroui> · [Documentation](https://porabuild.com/runeheroui/docs/getting-started) · [Components](https://porabuild.com/runeheroui/docs/components)
 - **AI agent files:** [`llms.txt`](llms.txt) ([raw endpoint](https://porabuild.com/runeheroui/llms.txt)) · [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) · [`docs/agents/`](docs/agents/workflow.md)
@@ -27,14 +27,14 @@ RuneHeroUI `0.20.1` ships as a **single Rust crate** (`rune-heroui`, edition `20
 
 ## Quickstart
 
-Add `rune-heroui` and `rune` (matching the pinned revision) to your `Cargo.toml` (optionally pinning `tag = "v0.20.1"`):
+Add `rune-heroui` and `rune` (matching the pinned revision) to your `Cargo.toml` (optionally pinning `tag = "v0.20.2"`):
 
 ```toml
 [dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7" }
 rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI" }
 # Or pin a release tag:
-# rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.20.1" }
+# rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.20.2" }
 ```
 
 Minimal app using `Card`, `Switch`, `Button`, and `theme::kit`:
