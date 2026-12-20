@@ -61,7 +61,7 @@ pub fn render(
                 CardFooter::new()
                     .child(
                         Link::new("Creator Hub")
-                            .href("https://heroui.com")
+                            .href("https://porabuild.com/runeheroui")
                             .is_external(true)
                             .color(Color::Default)
                             .size(Size::Md)

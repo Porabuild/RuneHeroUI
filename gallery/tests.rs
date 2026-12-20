@@ -489,3 +489,34 @@ fn reduced_motion_sweep_across_animated_scenes() {
         assert_finite_bounds(&rt, scene_id, false);
     }
 }
+
+#[test]
+fn apply_query_routes_theme_tile_state_and_category() {
+    let mut state = GalleryState::new();
+
+    state.apply_query("dark", "buttons", "", "");
+    assert_eq!(state.appearance, Some(Appearance::Dark));
+    assert_eq!(state.category, Category::Buttons);
+    assert_eq!(state.tile, None);
+    assert_eq!(state.state_tile, None);
+
+    state.apply_query("light", "", "modal", "");
+    assert_eq!(state.appearance, Some(Appearance::Light));
+    assert_eq!(state.tile, Some("modal"));
+    assert_eq!(state.state_tile, None);
+
+    state.apply_query("system", "", "", "button-variants");
+    assert_eq!(state.appearance, None);
+    assert_eq!(state.tile, None);
+    assert_eq!(state.state_tile, Some("button-variants"));
+
+    state.apply_query("unknown", "nonexistent", "nonexistent", "");
+    assert_eq!(state.appearance, None);
+    assert_eq!(state.state_tile, Some("button-variants"));
+
+    state.apply_query("dark", "overview", "", "");
+    assert_eq!(state.appearance, Some(Appearance::Dark));
+    assert_eq!(state.category, Category::Overview);
+    assert_eq!(state.tile, None);
+    assert_eq!(state.state_tile, None);
+}

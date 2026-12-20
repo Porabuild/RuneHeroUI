@@ -1,0 +1,72 @@
+//! Browser (`wasm32`) entrypoint and same-origin `postMessage` bridge for embedding the gallery.
+
+use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::{Closure, wasm_bindgen};
+
+#[wasm_bindgen(inline_js = r#"
+export function readQueryParam(name) {
+    return new URLSearchParams(window.location.search).get(name) || "";
+}
+
+export function installHostBridge(onUpdate) {
+    window.addEventListener("message", (event) => {
+        if (event.origin !== window.location.origin) return;
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "runeheroui:set-theme" && typeof data.dark === "boolean") {
+            onUpdate(data.dark ? "dark" : "light", "", "", "");
+        } else if (data.type === "runeheroui:set-view") {
+            onUpdate(
+                typeof data.theme === "string" ? data.theme : "",
+                typeof data.category === "string" ? data.category : "",
+                typeof data.tile === "string" ? data.tile : "",
+                typeof data.state === "string" ? data.state : "",
+            );
+        }
+    });
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "runeheroui:ready" }, window.location.origin);
+    }
+}
+"#)]
+extern "C" {
+    #[wasm_bindgen(js_name = readQueryParam)]
+    fn read_query_param(name: &str) -> String;
+
+    #[wasm_bindgen(js_name = installHostBridge)]
+    fn install_host_bridge(on_update: &JsValue);
+}
+
+#[wasm_bindgen(start)]
+pub fn start() {
+    let init_theme = read_query_param("theme");
+    let init_category = read_query_param("category");
+    let init_tile = read_query_param("tile");
+    let init_state = read_query_param("state");
+
+    let app = crate::build_app();
+    let handle = app.handle();
+
+    if !init_theme.is_empty()
+        || !init_category.is_empty()
+        || !init_tile.is_empty()
+        || !init_state.is_empty()
+    {
+        handle.update(move |s, _tx| {
+            s.apply_query(&init_theme, &init_category, &init_tile, &init_state);
+        });
+    }
+
+    let bridge_handle = handle;
+    let on_update = Closure::<dyn FnMut(String, String, String, String)>::new(
+        move |theme: String, category: String, tile: String, state_slug: String| {
+            bridge_handle.update(move |s, _tx| {
+                s.apply_query(&theme, &category, &tile, &state_slug);
+            });
+        },
+    );
+    install_host_bridge(on_update.as_ref());
+    on_update.forget();
+
+    app.run();
+}

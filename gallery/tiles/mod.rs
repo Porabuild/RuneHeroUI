@@ -14,7 +14,6 @@ use rune_heroui::kit::Kit;
 use crate::state::GalleryState;
 
 /// All 18 interactive/open/variant state scenes rendered bare at `624×361`.
-#[cfg(test)]
 pub const STATE_SLUGS: &[&str] = &[
     "dropdown-open",
     "select-open",
@@ -37,7 +36,6 @@ pub const STATE_SLUGS: &[&str] = &[
 ];
 
 /// All 66 component slugs with HeroGPUI v3 light and dark tile references (alphabetical).
-#[cfg(test)]
 pub const TILE_SLUGS: &[&str] = &[
     "accordion",
     "alert",

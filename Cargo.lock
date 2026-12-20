@@ -336,6 +336,7 @@ dependencies = [
  "rune-kit-core",
  "serde",
  "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]
