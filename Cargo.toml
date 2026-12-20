@@ -1,7 +1,7 @@
 [package]
 name = "rune-heroui"
 description = "Hybrid HeroUI v3.2.7 design system (66 components) built on Rune (`rune-kit` + `rune-headless`)"
-version = "0.19.0"
+version = "0.19.1"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0 AND ISC AND MIT"

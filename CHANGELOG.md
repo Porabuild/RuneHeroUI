@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-20
+
+### Changed
+
+- feat: chromeless 1-to-1 single-component embeds and 3 extra tiles (#14) (1aea3d0)
+- feat: wasm-release profile, ?component= focused embeds, 9 keyboard tests, and Rune canary CI (#13) (d2e183f)
+
 ## [0.19.0] - 2026-12-20
 
 ### Added
@@ -47,7 +54,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - OKLCH/OKLab theme engine (`Theme`, `ThemeBuilder`, `HeroTokens`, `Kit::with_ext` adapter), optional `serde` `ThemeDocument`, and 245 embedded Lucide icons (`lucide-static` v1.31.0).
 - Headless component gallery (`rune-heroui-gallery`) with 109 scenes, runnable examples (`hello`, `form`, `theme_switch`), 3-OS release binaries, `SHA256SUMS.txt`, and GitHub Pages rustdoc.
 
-[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.0...v0.17.1
