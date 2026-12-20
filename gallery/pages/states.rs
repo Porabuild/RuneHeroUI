@@ -440,7 +440,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .child(page_header(
             "states-header",
             "Interaction States",
-            "Side-by-side forced states matrix across core HeroUI v3 controls.",
+            "Side-by-side forced states matrix across core RuneHeroUI controls.",
             k,
         ))
         .child(row().w_full().child(buttons_card))

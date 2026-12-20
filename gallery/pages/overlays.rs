@@ -187,7 +187,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .open(s.popover_open)
         .placement(Placement::BottomStart)
         .title("Design tokens")
-        .description("Live HeroUI v3 overlay shadows and hairline border.")
+        .description("Live overlay shadows and hairline border.")
         .arrow(true)
         .trigger(
             Button::new("Toggle Popover")
@@ -331,7 +331,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
     let select_el = Select::new("demo-select")
         .label("Target runtime")
         .placeholder("Select runtime…")
-        .description("Anchored listbox sharing HeroUI field shells.")
+        .description("Anchored listbox sharing field shells.")
         .width(260.0)
         .open(s.select_open)
         .selected(s.select_value.as_deref())
@@ -363,7 +363,7 @@ pub fn view(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .selected(s.combobox_value.as_deref())
         .options([
             ComboBoxOption::new("blue", "Default Blue")
-                .description("Stock HeroUI accent")
+                .description("Default blue accent")
                 .icon(IconName::Droplet),
             ComboBoxOption::new("emerald", "Emerald")
                 .description("OKLCH hue 162°")

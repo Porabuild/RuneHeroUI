@@ -23,7 +23,7 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
                 .child(
                     wrap_row("hero-badges", 8.0)
                         .child(
-                            Chip::new("HeroUI v3.2.7")
+                            Chip::new(format!("v{}", env!("CARGO_PKG_VERSION")))
                                 .variant(ChipVariant::Soft)
                                 .color(Color::Accent)
                                 .size(Size::Sm)
@@ -47,7 +47,7 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
                 .child(Heading::new(HeadingLevel::H1, "RuneHeroUI Gallery").build(k))
                 .child(
                     Text::new(
-                        "Native Rust desktop and headless UI components porting HeroUI v3.2.7 OKLCH design tokens, accessibility semantics, and elevation onto anomalyco/rune and rune-kit.",
+                        "Native Rust desktop, headless, and WebAssembly UI components with OKLCH semantic tokens, accessibility semantics, and shared rune-kit interop.",
                     )
                     .size(TextSize::Base)
                     .color(TextColor::Muted)
@@ -102,7 +102,7 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
         .flex_wrap()
         .child(stat_card(
             "stat-components",
-            "HeroUI Components",
+            "Components",
             "66",
             "Display, buttons, forms, overlays, colors, dates",
             IconName::LayoutGrid,
@@ -131,7 +131,7 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
             "stat-interop",
             "Hybrid Layer",
             "1 Kit",
-            "HeroUI + native rune-kit widgets",
+            "RuneHeroUI + native rune-kit",
             IconName::Puzzle,
             Color::Default,
             k,
@@ -192,7 +192,7 @@ pub fn view(s: &GalleryState, k: &Kit, dark: bool) -> El {
                 .key("overview-alert")
                 .status(AlertStatus::Accent)
                 .description(
-                    "Switch the accent preset or Light/Dark mode in the top toolbar to see both HeroUI components and native rune-kit widgets update immediately.",
+                    "Switch the accent preset or Light/Dark mode in the top toolbar to see both RuneHeroUI components and native rune-kit widgets update immediately.",
                 )
                 .on_dismiss(|st: &mut GalleryState| st.overview_alert_visible = false)
                 .build(k),

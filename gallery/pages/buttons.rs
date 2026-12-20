@@ -99,7 +99,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
     let button_card = section_card(
         "buttons-matrix-card",
         "Button Variants & Sizes",
-        "All 7 HeroUI v3 variants across Sm, Md, and Lg, plus icons, pending spinner, and disabled state.",
+        "All 7 variants across Sm, Md, and Lg, plus icons, pending spinner, and disabled state.",
         col()
             .w_full()
             .gap(14.0)

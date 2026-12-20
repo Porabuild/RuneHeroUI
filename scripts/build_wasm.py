@@ -231,6 +231,13 @@ def write_index_html(out_dir: Path, js_hash16: str, wasm_hash16: str) -> None:
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <title>RuneHeroUI Gallery</title>
+  <link rel="modulepreload" href="./app.js?v={js_hash16}">
+  <link rel="preload" as="fetch" href="./app_bg.wasm?v={wasm_hash16}" crossorigin>
+  <script>
+    if (new URLSearchParams(location.search).get("theme") === "light") {{
+      document.documentElement.dataset.theme = "light";
+    }}
+  </script>
   <style>
     html, body {{
       margin: 0;
@@ -242,6 +249,10 @@ def write_index_html(out_dir: Path, js_hash16: str, wasm_hash16: str) -> None:
       overscroll-behavior: none;
       touch-action: pinch-zoom;
       font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }}
+    html[data-theme="light"], html[data-theme="light"] body, html[data-theme="light"] #status {{
+      background: #fafafa;
+      color: #52525b;
     }}
     #status {{
       position: fixed;
@@ -341,7 +352,16 @@ def main() -> int:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    wb_cmd = [wb_bin, "--target", "web", "--out-dir", str(out_dir), "--out-name", "app"]
+    wb_cmd = [
+        wb_bin,
+        "--target",
+        "web",
+        "--no-typescript",
+        "--out-dir",
+        str(out_dir),
+        "--out-name",
+        "app",
+    ]
     if not args.dev:
         wb_cmd.append("--remove-name-section")
     wb_cmd.append(str(raw_wasm))

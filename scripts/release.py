@@ -136,6 +136,14 @@ def collect_mismatches() -> tuple[str, list[str]]:
                 errors.append(
                     f"{doc_rel}: expected pinned rev {pinned_rev}, found {sorted(doc_revs)}"
                 )
+        ui_rs = (ROOT / "gallery" / "ui.rs").read_text(encoding="utf-8")
+        expected_short = pinned_rev[:7]
+        short_match = re.search(r'const RUNE_SHORT_REV: &str = "([0-9a-f]+)";', ui_rs)
+        if not short_match or short_match.group(1) != expected_short:
+            found_short = short_match.group(1) if short_match else "<missing>"
+            errors.append(
+                f"gallery/ui.rs: expected RUNE_SHORT_REV {expected_short}, found {found_short}"
+            )
 
     return cargo_ver, errors
 

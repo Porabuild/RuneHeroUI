@@ -101,7 +101,7 @@ impl Category {
     /// Short description displayed in the page header and command palette.
     pub const fn subtitle(self) -> &'static str {
         match self {
-            Category::Overview => "HeroUI v3.2.7 components on Rune and rune-kit.",
+            Category::Overview => "Native Rust components on Rune and rune-kit.",
             Category::Buttons => "Triggers, groups, toolbars, chips, badges, links.",
             Category::Surfaces => "Surfaces, cards, tables, loaders, icons, avatars.",
             Category::Forms => "Fields, toggles, sliders, search, OTP, validation.",
@@ -110,7 +110,7 @@ impl Category {
             Category::Dates => "Calendars, range grids, date/time fields, pickers.",
             Category::Overlays => "Modals, drawers, menus, pickers, autocomplete.",
             Category::States => "Forced interaction and validation states.",
-            Category::Interop => "Native rune-kit widgets sharing one HeroUI Kit.",
+            Category::Interop => "Native rune-kit widgets sharing one Kit.",
         }
     }
 
@@ -215,6 +215,7 @@ pub struct GalleryState {
     /// `None` follows `cx.system_dark()` so `--theme light|dark` works automatically.
     pub appearance: Option<Appearance>,
     pub accent: AccentPreset,
+    pub embedded: bool,
 
     // Overview
     pub overview_notifications: bool,
@@ -357,6 +358,7 @@ impl GalleryState {
             state_tile: None,
             appearance: None,
             accent: AccentPreset::DefaultBlue,
+            embedded: false,
 
             overview_notifications: true,
             overview_clicks: 0,

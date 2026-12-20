@@ -21,7 +21,7 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
                 .icon(IconName::LayoutDashboard)
                 .panel(
                     Text::new(
-                        "Primary tabs use a pill track with an elevated segment indicator backed by HeroUI tokens.",
+                        "Primary tabs use a pill track with an elevated segment indicator backed by OKLCH tokens.",
                     )
                     .size(TextSize::Sm)
                     .color(TextColor::Muted)
@@ -102,11 +102,11 @@ pub fn view(s: &GalleryState, k: &Kit) -> El {
         .expanded_keys(&s.nav_accordion_open)
         .item(
             AccordionItem::new("what", "How does hybrid rune-kit theming work?")
-                .subtitle("Single Kit carries both Rune and HeroUI tokens")
+                .subtitle("Single Kit carries both Rune and RuneHeroUI tokens")
                 .leading_icon(IconName::Palette)
                 .content(
                     Text::new(
-                        "to_kit(&theme) populates rune-kit Palette, Elevation, Glyphs, Metrics, and attaches HeroTokens via Kit::with_ext so HeroUI and native rune-kit widgets match effortlessly.",
+                        "to_kit(&theme) populates rune-kit Palette, Elevation, Glyphs, Metrics, and attaches HeroTokens via Kit::with_ext so RuneHeroUI and native rune-kit widgets match effortlessly.",
                     )
                     .size(TextSize::Sm)
                     .color(TextColor::Muted)

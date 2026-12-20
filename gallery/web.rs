@@ -43,16 +43,20 @@ pub fn start() {
     let init_category = read_query_param("category");
     let init_tile = read_query_param("tile");
     let init_state = read_query_param("state");
+    let init_embed = read_query_param("embed");
+    let embedded = init_embed == "1" || init_embed == "true";
 
     let app = crate::build_app();
     let handle = app.handle();
 
-    if !init_theme.is_empty()
+    if embedded
+        || !init_theme.is_empty()
         || !init_category.is_empty()
         || !init_tile.is_empty()
         || !init_state.is_empty()
     {
         handle.update(move |s, _tx| {
+            s.embedded = embedded;
             s.apply_query(&init_theme, &init_category, &init_tile, &init_state);
         });
     }
