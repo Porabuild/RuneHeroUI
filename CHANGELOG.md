@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-20
+
+### Added
+
+- WebAssembly interactive gallery bundle (`gallery/web.rs`, `scripts/build_wasm.py`, `rune-heroui-gallery-0.19.0-wasm32-web.tar.gz` release asset) with Binaryen `version_133` optimization, externref table-export validation, V8 module validation, `--no-typescript`, preload hints, and pre-paint light-theme support (#7, #9).
+- Multi-view `examples/workspace.rs` console demonstrating sidebar navigation, `Tabs`, `SearchField`, `Select`, `Drawer`, `Modal`, `ToastRegion`, `CommandPalette`, and `kit::Table` with 6 scenes and 3 headless tests (#11).
+- Headless keyboard navigation and focus trap/return tests for `Modal`, `Drawer`, `Select`, `CommandPalette`, and `Tabs` (automatic, manual, disabled-skip, and vertical roving) (#11).
+- Optional `WEBSITE_DISPATCH_TOKEN`-gated `runeheroui-sync` repository dispatch step in `.github/workflows/release.yml` (#11).
+- Grouped Dependabot configuration by ecosystem (`github-actions`, `cargo`) with `dtolnay/rust-toolchain` ignored to prevent nonexistent future Rust version bumps (#7, #8, #10).
+
+### Changed
+
+- Upgraded all pinned `anomalyco/rune` dependencies to `4e60bc86483a11f9d4e5e40501b5f5f6413e4e56` (`RUNE_SHORT_REV = "4e60bc8"`) and synced docs and agent guides (#11).
+- Enabled `Enter`/`Return` activation (`.press_on_return()`) on enabled option and item rows across `Select`, `CommandPalette`, `Dropdown`, `ComboBox`, and `Autocomplete` while preserving `Space` activation on `Select` triggers inside forms (#11).
+- Added responsive compact/narrow gallery shell and `?embed=1` mode, updated footer to `v<pkg> · Rune <rev>` (checked by `scripts/release.py`), cleaned up gallery copy across pages and tiles, and refreshed hero captures (#7, #9).
+- Pinned `dtolnay/rust-toolchain` across workflows to `master` SHA `d915a31d3cb64096b97269d1c7dd6373c82e7d31` with explicit `toolchain: "1.100.1"` (#8).
+
 ## [0.18.0] - 2026-12-19
 
 ### Changed
@@ -30,7 +47,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - OKLCH/OKLab theme engine (`Theme`, `ThemeBuilder`, `HeroTokens`, `Kit::with_ext` adapter), optional `serde` `ThemeDocument`, and 245 embedded Lucide icons (`lucide-static` v1.31.0).
 - Headless component gallery (`rune-heroui-gallery`) with 109 scenes, runnable examples (`hello`, `form`, `theme_switch`), 3-OS release binaries, `SHA256SUMS.txt`, and GitHub Pages rustdoc.
 
-[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/Porabuild/RuneHeroUI/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/Porabuild/RuneHeroUI/releases/tag/v0.17.0
