@@ -19,8 +19,21 @@ parity scripts.
 - **WebAssembly embed query params (`gallery/web.rs`):** `?theme=dark|light`,
   `?embed=1`, `?category=<id>`, `?component=<slug>` (chromeless 1-to-1
   single-component interactive stage when paired with `?embed=1`, or compact
-  standalone header with `Full category` switch when opened directly),
+  standalone header with `Full category` switch when opened directly; includes
+  special slug `component=theme-preview` for the live Theme Studio showcase),
   `?tile=<slug>`, and `?state=<name>`.
+- **Same-origin `postMessage` bridge (`gallery/web.rs`):**
+  - `runeheroui:set-theme`: `{ dark: boolean }` (updates appearance and
+    `document.documentElement.dataset.theme`).
+  - `runeheroui:set-theme-doc`: `{ dark?, reset?, l?, c?, h?, radius?, borderWidth?, vibrant? }`
+    (applies live `CustomThemeSpec` overrides or clears them when `reset: true`).
+  - `runeheroui:set-accent`: `{ accent: "default-blue" | "emerald" | "rose" | "amber" }`
+    (clears `custom_theme` and selects a preset accent).
+  - `runeheroui:set-state`: `{ disabled?, invalid?, pending? }` (toggles live
+    focused-demo state flags across supported components).
+  - `runeheroui:set-view`: `{ theme?, category?, tile?, state?, component? }`
+    (switches active view and clears overlays while preserving `accent` and
+    `custom_theme`).
 
 ## Headless CLI flags
 

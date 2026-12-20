@@ -88,6 +88,8 @@ fn button_demo(s: &GalleryState, k: &Kit) -> El {
                 .key(format!("btn-Md-{variant:?}"))
                 .variant(variant)
                 .size(Size::Md)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(move |st: &mut GalleryState| {
                     st.btn_presses += 1;
                     st.btn_last_action = format!("Pressed {}", variant.label());
@@ -96,6 +98,7 @@ fn button_demo(s: &GalleryState, k: &Kit) -> El {
         );
     }
 
+    let pending_save = s.btn_pending || s.focused_pending;
     let states = wrap_row("focused-btn-states", 10.0)
         .justify_center()
         .child(
@@ -103,6 +106,8 @@ fn button_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("focused-btn-leading")
                 .variant(Variant::Primary)
                 .leading_icon(IconName::Rocket)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| {
                     st.btn_presses += 1;
                     st.btn_last_action = "Launched".to_owned();
@@ -114,6 +119,8 @@ fn button_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("focused-btn-trailing")
                 .variant(Variant::Secondary)
                 .trailing_icon(IconName::Download)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .on_press(|st: &mut GalleryState| {
                     st.btn_presses += 1;
                     st.btn_last_action = "Exported".to_owned();
@@ -124,13 +131,16 @@ fn button_demo(s: &GalleryState, k: &Kit) -> El {
             Button::icon_only(IconName::Plus, "Add item")
                 .key("focused-btn-icon-only")
                 .variant(Variant::Outline)
+                .is_disabled(s.focused_disabled)
+                .is_pending(s.focused_pending)
                 .build(k),
         )
         .child(
-            Button::new(if s.btn_pending { "Saving…" } else { "Save" })
+            Button::new(if pending_save { "Saving…" } else { "Save" })
                 .key("focused-btn-pending")
                 .variant(Variant::Primary)
-                .is_pending(s.btn_pending)
+                .is_disabled(s.focused_disabled)
+                .is_pending(pending_save)
                 .build(k),
         )
         .child(
@@ -142,6 +152,7 @@ fn button_demo(s: &GalleryState, k: &Kit) -> El {
             .key("focused-btn-toggle-pending")
             .variant(Variant::Ghost)
             .size(Size::Sm)
+            .is_disabled(s.focused_disabled)
             .on_press(|st: &mut GalleryState| {
                 st.btn_pending = !st.btn_pending;
                 st.btn_last_action = format!("Pending: {}", st.btn_pending);
@@ -190,10 +201,12 @@ fn buttongroup_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("focused-bg-h")
                         .label("Alignment")
                         .variant(Variant::Secondary)
+                        .is_disabled(s.focused_disabled)
                         .button(
                             Button::new("Left")
                                 .key("fbg-left")
                                 .leading_icon(IconName::TextAlignStart)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.btn_last_action = "Aligned Left".to_owned();
                                 }),
@@ -202,6 +215,7 @@ fn buttongroup_demo(s: &GalleryState, k: &Kit) -> El {
                             Button::new("Center")
                                 .key("fbg-center")
                                 .leading_icon(IconName::TextAlignCenter)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.btn_last_action = "Aligned Center".to_owned();
                                 }),
@@ -210,6 +224,7 @@ fn buttongroup_demo(s: &GalleryState, k: &Kit) -> El {
                             Button::new("Right")
                                 .key("fbg-right")
                                 .leading_icon(IconName::TextAlignEnd)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.btn_last_action = "Aligned Right".to_owned();
                                 }),
@@ -223,10 +238,12 @@ fn buttongroup_demo(s: &GalleryState, k: &Kit) -> El {
                         .variant(Variant::Outline)
                         .size(Size::Sm)
                         .orientation(Orientation::Vertical)
+                        .is_disabled(s.focused_disabled)
                         .button(
                             Button::new("Zoom In")
                                 .key("fbg-in")
                                 .leading_icon(IconName::ZoomIn)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.btn_last_action = "Zoomed In".to_owned();
                                 }),
@@ -235,6 +252,7 @@ fn buttongroup_demo(s: &GalleryState, k: &Kit) -> El {
                             Button::new("Zoom Out")
                                 .key("fbg-out")
                                 .leading_icon(IconName::ZoomOut)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.btn_last_action = "Zoomed Out".to_owned();
                                 }),
@@ -269,6 +287,7 @@ fn chip_demo(s: &GalleryState, k: &Kit) -> El {
                     .variant(variant)
                     .color(color)
                     .size(Size::Sm)
+                    .is_disabled(s.focused_disabled)
                     .build(k),
             );
         }
@@ -284,6 +303,7 @@ fn chip_demo(s: &GalleryState, k: &Kit) -> El {
                 .variant(ChipVariant::Soft)
                 .color(Color::Accent)
                 .leading_icon(IconName::Tag)
+                .is_disabled(s.focused_disabled)
                 .on_dismiss(move |st: &mut GalleryState| {
                     st.btn_chips.retain(|item| *item != chip_label);
                 })
@@ -296,6 +316,7 @@ fn chip_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("fchip-restore")
                 .variant(Variant::Ghost)
                 .size(Size::Sm)
+                .is_disabled(s.focused_disabled)
                 .on_press(|st: &mut GalleryState| st.btn_chips = DEFAULT_CHIPS.to_vec())
                 .build(k),
         );
@@ -323,6 +344,7 @@ fn closebutton_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("fcb-sm")
                         .size(Size::Sm)
                         .variant(Variant::Tertiary)
+                        .is_disabled(s.focused_disabled)
                         .on_press(|st: &mut GalleryState| {
                             st.btn_presses += 1;
                             st.btn_last_action = "Closed (Sm)".to_owned();
@@ -334,6 +356,7 @@ fn closebutton_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("fcb-md")
                         .size(Size::Md)
                         .variant(Variant::Secondary)
+                        .is_disabled(s.focused_disabled)
                         .on_press(|st: &mut GalleryState| {
                             st.btn_presses += 1;
                             st.btn_last_action = "Closed (Md)".to_owned();
@@ -345,6 +368,7 @@ fn closebutton_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("fcb-lg")
                         .size(Size::Lg)
                         .variant(Variant::Ghost)
+                        .is_disabled(s.focused_disabled)
                         .on_press(|st: &mut GalleryState| {
                             st.btn_presses += 1;
                             st.btn_last_action = "Closed (Lg)".to_owned();
@@ -436,6 +460,7 @@ fn link_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("flink-accent")
                         .color(Color::Accent)
                         .underline(LinkUnderline::Hover)
+                        .is_disabled(s.focused_disabled)
                         .on_press(|st: &mut GalleryState| {
                             st.btn_last_action = "Clicked Default Link".to_owned();
                         })
@@ -446,6 +471,7 @@ fn link_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("flink-external")
                         .color(Color::Default)
                         .is_external(true)
+                        .is_disabled(s.focused_disabled)
                         .href("https://github.com/Porabuild/RuneHeroUI")
                         .build(k),
                 )
@@ -454,6 +480,7 @@ fn link_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("flink-danger")
                         .color(Color::Danger)
                         .underline(LinkUnderline::Always)
+                        .is_disabled(s.focused_disabled)
                         .on_press(|st: &mut GalleryState| {
                             st.btn_last_action = "Clicked Danger Action".to_owned();
                         })
@@ -483,6 +510,7 @@ fn togglebutton_demo(s: &GalleryState, k: &Kit) -> El {
             ToggleButton::new("Bold")
                 .key("ftoggle-bold")
                 .is_selected(s.btn_toggle_bold)
+                .is_disabled(s.focused_disabled)
                 .leading_icon(IconName::Bold)
                 .on_toggle(|st: &mut GalleryState, on: bool| st.btn_toggle_bold = on)
                 .build(k),
@@ -492,6 +520,7 @@ fn togglebutton_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("ftoggle-italic")
                 .variant(ToggleVariant::Ghost)
                 .is_selected(s.btn_toggle_italic)
+                .is_disabled(s.focused_disabled)
                 .leading_icon(IconName::Italic)
                 .on_toggle(|st: &mut GalleryState, on: bool| st.btn_toggle_italic = on)
                 .build(k),
@@ -500,6 +529,7 @@ fn togglebutton_demo(s: &GalleryState, k: &Kit) -> El {
             ToggleButton::icon_only(IconName::Pin, "Pin panel")
                 .key("ftoggle-pin")
                 .is_selected(s.btn_toggle_pin)
+                .is_disabled(s.focused_disabled)
                 .on_toggle(|st: &mut GalleryState, on: bool| st.btn_toggle_pin = on)
                 .build(k),
         )
@@ -525,6 +555,8 @@ fn toolbar_demo(s: &GalleryState, k: &Kit) -> El {
                                 .variant(Variant::Tertiary)
                                 .size(Size::Sm)
                                 .leading_icon(IconName::Scissors)
+                                .is_disabled(s.focused_disabled)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.toolbar_last = "Cut".to_owned();
                                 })
@@ -536,6 +568,8 @@ fn toolbar_demo(s: &GalleryState, k: &Kit) -> El {
                                 .variant(Variant::Tertiary)
                                 .size(Size::Sm)
                                 .leading_icon(IconName::Copy)
+                                .is_disabled(s.focused_disabled)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.toolbar_last = "Copy".to_owned();
                                 })
@@ -548,6 +582,8 @@ fn toolbar_demo(s: &GalleryState, k: &Kit) -> El {
                                 .variant(Variant::Tertiary)
                                 .size(Size::Sm)
                                 .leading_icon(IconName::Clipboard)
+                                .is_disabled(s.focused_disabled)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.toolbar_last = "Paste".to_owned();
                                 })
@@ -565,6 +601,8 @@ fn toolbar_demo(s: &GalleryState, k: &Kit) -> El {
                                 .key("ftb-bold")
                                 .variant(Variant::Ghost)
                                 .size(Size::Sm)
+                                .is_disabled(s.focused_disabled)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.toolbar_last = "Bold".to_owned();
                                 })
@@ -575,6 +613,8 @@ fn toolbar_demo(s: &GalleryState, k: &Kit) -> El {
                                 .key("ftb-italic")
                                 .variant(Variant::Ghost)
                                 .size(Size::Sm)
+                                .is_disabled(s.focused_disabled)
+                                .is_pending(s.focused_pending)
                                 .on_press(|st: &mut GalleryState| {
                                     st.toolbar_last = "Italic".to_owned();
                                 })

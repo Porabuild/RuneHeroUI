@@ -211,6 +211,8 @@ fn card_demo(s: &GalleryState, k: &Kit) -> El {
                             .key("focused-card-action")
                             .variant(Variant::Primary)
                             .size(Size::Sm)
+                            .is_disabled(s.focused_disabled)
+                            .is_pending(s.focused_pending)
                             .on_press(|st: &mut GalleryState| {
                                 st.btn_presses += 1;
                                 st.btn_last_action = "Card action pressed".to_owned();
@@ -581,21 +583,24 @@ fn table_demo(s: &GalleryState, k: &Kit) -> El {
                 .text_value("Tony Reichert")
                 .text_cell("Tony Reichert")
                 .text_cell("CEO")
-                .el_cell(status_chip("Active", Color::Success)),
+                .el_cell(status_chip("Active", Color::Success))
+                .disabled(s.focused_disabled),
         )
         .row(
             TableRow::new("zoey")
                 .text_value("Zoey Lang")
                 .text_cell("Zoey Lang")
                 .text_cell("Tech Lead")
-                .el_cell(status_chip("Paused", Color::Warning)),
+                .el_cell(status_chip("Paused", Color::Warning))
+                .disabled(s.focused_disabled),
         )
         .row(
             TableRow::new("jane")
                 .text_value("Jane Fisher")
                 .text_cell("Jane Fisher")
                 .text_cell("Designer")
-                .el_cell(status_chip("Vacation", Color::Danger)),
+                .el_cell(status_chip("Vacation", Color::Danger))
+                .disabled(s.focused_disabled),
         )
         .on_sort(|st: &mut GalleryState, col_name: &str| {
             let next_dir = match st.table_sort.as_ref() {

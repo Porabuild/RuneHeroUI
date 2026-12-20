@@ -685,3 +685,162 @@ fn topbar_never_overlaps_at_compact_and_embedded_widths() {
         }
     }
 }
+
+#[test]
+fn theme_preview_and_custom_theme_spec_work() {
+    let mut rt = build_app().headless_runtime((726.0, 420.0), Env::new(true, 1.0));
+    rt.update(|s, _| {
+        s.embedded = true;
+        s.apply_query("dark", "", "", "", "theme-preview");
+    });
+    settle(&mut rt);
+
+    assert_eq!(rt.state.component, Some("theme-preview"));
+    assert_eq!(crate::pages::COMPONENT_SPECS.len(), 69);
+    assert!(find_el(&rt, "focused-root").is_some());
+    assert!(find_el(&rt, "focused-demo-theme-preview").is_some());
+    assert!(find_el(&rt, "focused-theme-preview").is_some());
+    assert!(find_el(&rt, "tp-btn-primary").is_some());
+    assert!(find_el(&rt, "tp-btn-secondary").is_some());
+    assert!(find_el(&rt, "tp-btn-outline").is_some());
+    assert!(find_el(&rt, "tp-btn-ghost").is_some());
+    assert!(find_el(&rt, "tp-btn-danger").is_some());
+    assert!(find_el(&rt, "tp-accent-chip").is_some());
+    assert!(find_el(&rt, "tp-accent-badge").is_some());
+    assert!(find_el(&rt, "tp-switch").is_some());
+    assert!(find_el(&rt, "tp-input").is_some());
+    assert!(find_el(&rt, "tp-progress").is_some());
+    assert!(find_el(&rt, "tp-alert").is_some());
+    assert!(find_el(&rt, "gallery-sidebar").is_none());
+    assert!(find_el(&rt, "focused-topbar").is_none());
+
+    // Standalone (non-embedded) mode displays "Theme Studio".
+    rt.update(|s, _| {
+        s.embedded = false;
+        s.apply_query("light", "", "", "", "theme-preview");
+    });
+    settle(&mut rt);
+    let root = find_el(&rt, "focused-stage").expect("standalone focused-stage");
+    assert_eq!(root.label.as_deref(), Some("Theme Studio"));
+
+    // Light-mode custom theme overrides accent, radius, border_width, and vibrant_palette.
+    let base_light = rt.state.build_theme(false);
+    rt.update(|s, _| {
+        s.apply_theme_doc(
+            Some(false),
+            false,
+            Some(0.58),
+            Some(0.22),
+            Some(330.0),
+            Some(14.0),
+            Some(2.5),
+            Some(true),
+        );
+    });
+    settle(&mut rt);
+    let custom_light = rt.state.build_theme(false);
+    assert_eq!(custom_light.id.as_ref(), "custom-studio");
+    assert_ne!(
+        custom_light.colors.accent.color,
+        base_light.colors.accent.color
+    );
+    assert!((custom_light.layout.radius - 14.0).abs() < f32::EPSILON);
+    assert!((custom_light.layout.border_width - 2.5).abs() < f32::EPSILON);
+    assert!(custom_light.colors.vibrant_palette());
+    assert_ne!(
+        custom_light
+            .colors
+            .accent
+            .soft_foreground(custom_light.colors.foreground),
+        base_light
+            .colors
+            .accent
+            .soft_foreground(base_light.colors.foreground)
+    );
+
+    // Dark-mode theme-preview renders cleanly with the active custom theme.
+    rt.update(|s, _| {
+        s.embedded = true;
+        s.apply_theme_doc(Some(true), false, None, None, None, None, None, None);
+    });
+    settle(&mut rt);
+    assert_eq!(rt.state.appearance, Some(Appearance::Dark));
+    assert!(rt.state.custom_theme.is_some());
+    assert_finite_bounds(&rt, "theme-preview", true);
+
+    // Switching components via apply_query preserves accent & custom_theme while resetting overlays/states.
+    rt.update(|s, _| {
+        s.accent = AccentPreset::Emerald;
+        s.apply_focused_state(Some(true), Some(true), Some(true));
+        s.modal_open = true;
+        s.apply_query("", "", "", "", "button");
+    });
+    assert_eq!(rt.state.component, Some("button"));
+    assert_eq!(rt.state.accent, AccentPreset::Emerald);
+    assert!(rt.state.custom_theme.is_some());
+    assert!(!rt.state.modal_open);
+    assert!(!rt.state.focused_disabled);
+    assert!(!rt.state.focused_invalid);
+    assert!(!rt.state.focused_pending);
+
+    // apply_accent clears custom_theme and switches preset; reset clears custom_theme.
+    rt.update(|s, _| s.apply_accent("rose"));
+    assert_eq!(rt.state.accent, AccentPreset::Rose);
+    assert!(rt.state.custom_theme.is_none());
+
+    rt.update(|s, _| {
+        s.apply_theme_doc(None, false, Some(0.65), None, Some(180.0), None, None, None);
+    });
+    assert!(rt.state.custom_theme.is_some());
+    rt.update(|s, _| {
+        s.apply_theme_doc(None, true, None, None, None, None, None, None);
+    });
+    assert!(rt.state.custom_theme.is_none());
+    assert_eq!(rt.state.accent, AccentPreset::Rose);
+}
+
+#[test]
+fn focused_live_state_flags_propagate() {
+    let mut rt = build_app().headless_runtime((726.0, 420.0), Env::new(true, 1.0));
+    rt.update(|s, _| {
+        s.embedded = true;
+        s.apply_query("dark", "", "", "", "button");
+    });
+    settle(&mut rt);
+
+    // Disabled flag blocks pressing Primary button.
+    rt.update(|s, _| s.apply_focused_state(Some(true), None, None));
+    settle(&mut rt);
+    let before = rt.state.btn_presses;
+    click_key(&mut rt, "btn-Md-Primary");
+    assert_eq!(rt.state.btn_presses, before);
+
+    // Pending flag switches Save button to "Saving…" and renders busy state cleanly.
+    rt.update(|s, _| s.apply_focused_state(Some(false), None, Some(true)));
+    settle(&mut rt);
+    let save_btn = find_el(&rt, "focused-btn-pending").expect("focused-btn-pending");
+    assert!(save_btn.rect[2] > 0.0);
+    assert_finite_bounds(&rt, "button-pending", true);
+
+    // Invalid flag surfaces FieldError on textfield and marks focused demos without errors.
+    rt.update(|s, _| {
+        s.apply_query("dark", "", "", "", "textfield");
+        s.apply_focused_state(None, Some(true), None);
+    });
+    settle(&mut rt);
+    let tree = rt.accessibility_json().to_string();
+    assert!(
+        tree.contains("Display name is required."),
+        "expected invalid FieldError when focused_invalid=true"
+    );
+
+    // Spot-check every focused slug with all three flags enabled.
+    for &(slug, _, _) in crate::pages::COMPONENT_SPECS {
+        rt.update(|s, _| {
+            s.apply_query("dark", "", "", "", slug);
+            s.apply_focused_state(Some(true), Some(true), Some(true));
+        });
+        settle(&mut rt);
+        assert_finite_bounds(&rt, slug, true);
+    }
+}

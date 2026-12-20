@@ -50,6 +50,8 @@ fn checkbox_demo(s: &GalleryState, k: &Kit) -> El {
             Checkbox::new(s.form_cb_terms)
                 .key("fcb-terms")
                 .label("Accept workspace terms")
+                .is_disabled(s.focused_disabled)
+                .is_invalid(s.focused_invalid)
                 .on_change(|st: &mut GalleryState, on: bool| st.form_cb_terms = on)
                 .build(k),
         )
@@ -57,6 +59,8 @@ fn checkbox_demo(s: &GalleryState, k: &Kit) -> El {
             Checkbox::new(s.form_cb_newsletter)
                 .key("fcb-news")
                 .label("Subscribe to release updates")
+                .is_disabled(s.focused_disabled)
+                .is_invalid(s.focused_invalid)
                 .on_change(|st: &mut GalleryState, on: bool| st.form_cb_newsletter = on)
                 .build(k),
         )
@@ -74,6 +78,8 @@ fn checkboxgroup_demo(s: &GalleryState, k: &Kit) -> El {
         .key("focused-checkbox-group")
         .label("Enabled modules")
         .description("Select features enabled in rune-heroui.")
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .item(
             CheckboxItem::new("rune_heroui::core", s.form_cb_group[0])
                 .key("fcb-core")
@@ -98,6 +104,7 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
             .key("focused-fieldset")
             .label("Shipping address")
             .surface(true)
+            .is_disabled(s.focused_disabled)
             .child(FieldsetLegend::new("Shipping address").build(k))
             .child(FieldsetDescription::new("Where should hardware kits ship?").build(k))
             .child(
@@ -105,9 +112,12 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
                     .child(
                         Field::new()
                             .label("Street")
+                            .is_disabled(s.focused_disabled)
                             .control(
                                 Input::new(&s.fieldset_street)
                                     .key("ffset-street")
+                                    .is_disabled(s.focused_disabled)
+                                    .is_invalid(s.focused_invalid)
                                     .on_edit(|st: &mut GalleryState| &mut st.fieldset_street)
                                     .build(k),
                             )
@@ -116,9 +126,12 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
                     .child(
                         Field::new()
                             .label("City")
+                            .is_disabled(s.focused_disabled)
                             .control(
                                 Input::new(&s.fieldset_city)
                                     .key("ffset-city")
+                                    .is_disabled(s.focused_disabled)
+                                    .is_invalid(s.focused_invalid)
                                     .on_edit(|st: &mut GalleryState| &mut st.fieldset_city)
                                     .build(k),
                             )
@@ -133,6 +146,7 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
                             .key("ffset-cancel")
                             .variant(Variant::Tertiary)
                             .size(Size::Sm)
+                            .is_disabled(s.focused_disabled)
                             .build(k),
                     )
                     .child(
@@ -140,6 +154,8 @@ fn fieldset_demo(s: &GalleryState, k: &Kit) -> El {
                             .key("ffset-save")
                             .variant(Variant::Primary)
                             .size(Size::Sm)
+                            .is_disabled(s.focused_disabled)
+                            .is_pending(s.focused_pending)
                             .build(k),
                     )
                     .build(k),
@@ -164,6 +180,7 @@ fn form_demo(s: &GalleryState, k: &Kit) -> El {
 
     let mut form_el = Form::new()
         .key("focused-form")
+        .is_disabled(s.focused_disabled)
         .validation_errors_opt(s.form_errors.clone())
         .on_submit(|st: &mut GalleryState| st.validate_and_submit_form())
         .child(
@@ -171,13 +188,15 @@ fn form_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("fform-field-name")
                 .label("Display name")
                 .is_required(true)
+                .is_disabled(s.focused_disabled)
                 .error_opt(name_err.as_deref())
                 .control(
                     Input::new(&s.form_name)
                         .key("fform-name")
                         .placeholder("Ada Lovelace")
                         .clear_button()
-                        .is_invalid(name_err.is_some())
+                        .is_disabled(s.focused_disabled)
+                        .is_invalid(name_err.is_some() || s.focused_invalid)
                         .on_edit(|st: &mut GalleryState| &mut st.form_name)
                         .build(k),
                 )
@@ -188,12 +207,14 @@ fn form_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("fform-field-email")
                 .label("Work email")
                 .is_required(true)
+                .is_disabled(s.focused_disabled)
                 .error_opt(email_err.as_deref())
                 .control(
                     Input::new(&s.form_email)
                         .key("fform-email")
                         .placeholder("ada@example.com")
-                        .is_invalid(email_err.is_some())
+                        .is_disabled(s.focused_disabled)
+                        .is_invalid(email_err.is_some() || s.focused_invalid)
                         .on_edit(|st: &mut GalleryState| &mut st.form_email)
                         .build(k),
                 )
@@ -202,12 +223,14 @@ fn form_demo(s: &GalleryState, k: &Kit) -> El {
         .child(
             Field::new()
                 .key("fform-field-terms")
+                .is_disabled(s.focused_disabled)
                 .error_opt(terms_err.as_deref())
                 .control(
                     Checkbox::new(s.form_cb_terms)
                         .key("fform-cb-terms")
                         .label("Accept workspace terms")
-                        .is_invalid(terms_err.is_some())
+                        .is_disabled(s.focused_disabled)
+                        .is_invalid(terms_err.is_some() || s.focused_invalid)
                         .on_change(|st: &mut GalleryState, on: bool| st.form_cb_terms = on)
                         .build(k),
                 )
@@ -221,6 +244,8 @@ fn form_demo(s: &GalleryState, k: &Kit) -> El {
                         .variant(Variant::Primary)
                         .size(Size::Sm)
                         .leading_icon(IconName::Check)
+                        .is_disabled(s.focused_disabled)
+                        .is_pending(s.focused_pending)
                         .on_press(|st: &mut GalleryState| st.validate_and_submit_form())
                         .build(k),
                 )
@@ -229,6 +254,7 @@ fn form_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("fform-clear")
                         .variant(Variant::Secondary)
                         .size(Size::Sm)
+                        .is_disabled(s.focused_disabled)
                         .on_press(|st: &mut GalleryState| {
                             st.form_errors = None;
                             st.form_submitted = false;
@@ -266,6 +292,8 @@ fn input_demo(s: &GalleryState, k: &Kit) -> El {
                 .placeholder("Ada Lovelace")
                 .leading_icon(IconName::User.to_rune_icon())
                 .clear_button()
+                .is_disabled(s.focused_disabled)
+                .is_invalid(s.focused_invalid)
                 .on_edit(|st: &mut GalleryState| &mut st.form_name)
                 .build(k),
         )
@@ -276,6 +304,8 @@ fn input_demo(s: &GalleryState, k: &Kit) -> El {
                 .placeholder("ada@example.com")
                 .leading_icon(IconName::Mail.to_rune_icon())
                 .copy_button()
+                .is_disabled(s.focused_disabled)
+                .is_invalid(s.focused_invalid)
                 .on_edit(|st: &mut GalleryState| &mut st.form_email)
                 .build(k),
         )
@@ -289,6 +319,8 @@ fn inputgroup_demo(s: &GalleryState, k: &Kit) -> El {
         .prefix_text("https://")
         .suffix_text(".runeheroui.dev")
         .width(360.0)
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_edit(|st: &mut GalleryState| &mut st.form_domain)
         .build(k)
 }
@@ -301,6 +333,8 @@ fn inputotp_demo(s: &GalleryState, k: &Kit) -> El {
         } else {
             "Type digits or click any slot to enter code."
         })
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_change(|st: &mut GalleryState, value: &str| {
             st.form_otp = value.to_owned();
             st.form_otp_done = value.len() == 6;
@@ -312,7 +346,7 @@ fn inputotp_demo(s: &GalleryState, k: &Kit) -> El {
 }
 
 fn label_messages_demo(s: &GalleryState, k: &Kit) -> El {
-    let empty = s.form_name.text.trim().is_empty();
+    let invalid = s.form_name.text.trim().is_empty() || s.focused_invalid;
     let mut stack = col()
         .key("focused-label-messages")
         .w(320.0)
@@ -322,13 +356,15 @@ fn label_messages_demo(s: &GalleryState, k: &Kit) -> El {
             Label::new("Display name")
                 .key("flm-label")
                 .is_required(true)
+                .is_disabled(s.focused_disabled)
                 .build(k),
         )
         .child(
             Input::new(&s.form_name)
                 .key("flm-input")
                 .placeholder("Enter display name…")
-                .is_invalid(empty)
+                .is_disabled(s.focused_disabled)
+                .is_invalid(invalid)
                 .clear_button()
                 .on_edit(|st: &mut GalleryState| &mut st.form_name)
                 .build(k),
@@ -338,7 +374,7 @@ fn label_messages_demo(s: &GalleryState, k: &Kit) -> El {
                 .key("flm-desc")
                 .build(k),
         );
-    if empty {
+    if invalid {
         stack = stack.child(
             FieldError::new("Display name cannot be empty.")
                 .key("flm-error")
@@ -358,17 +394,20 @@ fn listbox_demo(s: &GalleryState, k: &Kit) -> El {
                 .item(
                     ListBoxItem::new("core", "rune_heroui::core")
                         .description("Enums, OKLCH math, selection & validation")
-                        .icon(IconName::Box),
+                        .icon(IconName::Box)
+                        .is_disabled(s.focused_disabled),
                 )
                 .item(
                     ListBoxItem::new("theme", "rune_heroui::theme")
                         .description("OKLCH semantic tokens & Kit adapter")
-                        .icon(IconName::Palette),
+                        .icon(IconName::Palette)
+                        .is_disabled(s.focused_disabled),
                 )
                 .item(
                     ListBoxItem::new("components", "rune_heroui::components")
                         .description("Display, buttons, forms, and overlays")
-                        .icon(IconName::Layers),
+                        .icon(IconName::Layers)
+                        .is_disabled(s.focused_disabled),
                 ),
         )
         .section(
@@ -376,7 +415,8 @@ fn listbox_demo(s: &GalleryState, k: &Kit) -> El {
                 ListBoxItem::new("reset", "Reset defaults")
                     .description("Clear local preferences")
                     .icon(IconName::RotateCcw)
-                    .is_destructive(true),
+                    .is_destructive(true)
+                    .is_disabled(s.focused_disabled),
             ),
         )
         .on_selection_change(|st: &mut GalleryState, next: Vec<SharedString>| {
@@ -453,6 +493,8 @@ fn numberfield_demo(s: &GalleryState, k: &Kit) -> El {
         .integer()
         .stepper(true)
         .width(Some(200.0))
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .on_edit(|st: &mut GalleryState| &mut st.form_qty)
         .build(k)
 }
@@ -513,6 +555,8 @@ fn radiogroup_demo(s: &GalleryState, k: &Kit) -> El {
         .label("Release channel")
         .description("Pick your update cadence.")
         .color(Color::Accent)
+        .is_disabled(s.focused_disabled)
+        .is_invalid(s.focused_invalid)
         .item(
             RadioItem::new("Starter", s.form_radio_plan == "starter")
                 .key("fradio-starter")
@@ -541,6 +585,8 @@ fn searchfield_demo(s: &GalleryState, k: &Kit) -> El {
             .label("Search docs")
             .placeholder("Search components…")
             .description("Press Escape or × to clear.")
+            .is_disabled(s.focused_disabled)
+            .is_invalid(s.focused_invalid)
             .on_edit(|st: &mut GalleryState| &mut st.search_query)
             .build(k),
     )
@@ -554,6 +600,7 @@ fn slider_demo(s: &GalleryState, k: &Kit) -> El {
             .label("Allocation level")
             .format_value(|v| format!("{v:.0}%"))
             .color(Color::Accent)
+            .is_disabled(s.focused_disabled)
             .on_change(|st: &mut GalleryState, val: f32| st.form_slider = val)
             .build(k),
     )
@@ -570,6 +617,7 @@ fn switch_demo(s: &GalleryState, k: &Kit) -> El {
                 .label("Enable live preview")
                 .description("Rebuild tokens immediately when editing presets.")
                 .color(Color::Accent)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, on: bool| st.form_switch_on = on)
                 .build(k),
         )
@@ -579,6 +627,7 @@ fn switch_demo(s: &GalleryState, k: &Kit) -> El {
                 .label("Vibrant palette")
                 .color(Color::Success)
                 .size(Size::Sm)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, on: bool| st.form_switch_beta = on)
                 .build(k),
         )
@@ -598,27 +647,31 @@ fn textarea_demo(s: &GalleryState, k: &Kit) -> El {
             .label("Project notes")
             .description("Auto-growing multi-line text area.")
             .auto_grow(3, 6)
+            .is_disabled(s.focused_disabled)
+            .is_invalid(s.focused_invalid)
             .on_edit(|st: &mut GalleryState| &mut st.form_bio)
             .build(k),
     )
 }
 
 fn textfield_demo(s: &GalleryState, k: &Kit) -> El {
-    let empty = s.form_name.text.trim().is_empty();
+    let invalid = s.form_name.text.trim().is_empty() || s.focused_invalid;
     col().w(320.0).max_w_full().child(
         Field::new()
             .key("focused-textfield")
             .label("Display name")
             .description("Shown in workspace reviews and logs.")
             .is_required(true)
-            .error_opt(empty.then_some("Display name is required."))
+            .is_disabled(s.focused_disabled)
+            .error_opt(invalid.then_some("Display name is required."))
             .control(
                 Input::new(&s.form_name)
                     .key("ftextfield-input")
                     .placeholder("Ada Lovelace")
                     .leading_icon(IconName::User.to_rune_icon())
                     .clear_button()
-                    .is_invalid(empty)
+                    .is_disabled(s.focused_disabled)
+                    .is_invalid(invalid)
                     .on_edit(|st: &mut GalleryState| &mut st.form_name)
                     .build(k),
             )

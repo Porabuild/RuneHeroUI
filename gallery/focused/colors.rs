@@ -58,6 +58,7 @@ fn colorarea_demo(s: &GalleryState, k: &Kit) -> El {
         .child(
             ColorArea::new("focused-color-area", s.color_value)
                 .size(220.0, 220.0)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, next: PickerColor| {
                     st.color_value = next;
                     st.color_hex_edit = TextEdit::new(next.to_hex());
@@ -80,6 +81,8 @@ fn colorfield_demo(s: &GalleryState, k: &Kit) -> El {
                 .label("Hex color")
                 .value(s.color_value)
                 .variant(FieldVariant::Primary)
+                .is_disabled(s.focused_disabled)
+                .is_invalid(s.focused_invalid)
                 .on_edit(|st: &mut GalleryState| &mut st.color_hex_edit)
                 .on_submit_color(
                     |st: &mut GalleryState| &mut st.color_hex_edit,
@@ -99,6 +102,7 @@ fn colorpicker_demo(s: &GalleryState, k: &Kit, layer: &mut Vec<El>) -> El {
         .label("Accent ColorPicker")
         .open(s.color_picker_open)
         .show_alpha(true)
+        .is_disabled(s.focused_disabled)
         .swatches(palette_colors())
         .hex_field(&s.color_hex_edit)
         .on_hex_edit(|st: &mut GalleryState| &mut st.color_hex_edit)
@@ -126,6 +130,7 @@ fn colorslider_demo(s: &GalleryState, k: &Kit) -> El {
             ColorSlider::new("focused-cs-hue", s.color_value, ColorChannel::Hue)
                 .length(280.0)
                 .show_label(true)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, next: PickerColor| {
                     st.color_value = next;
                     st.color_hex_edit = TextEdit::new(next.to_hex());
@@ -136,6 +141,7 @@ fn colorslider_demo(s: &GalleryState, k: &Kit) -> El {
             ColorSlider::new("focused-cs-sat", s.color_value, ColorChannel::Saturation)
                 .length(280.0)
                 .show_label(true)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, next: PickerColor| {
                     st.color_value = next;
                     st.color_hex_edit = TextEdit::new(next.to_hex());
@@ -146,6 +152,7 @@ fn colorslider_demo(s: &GalleryState, k: &Kit) -> El {
             ColorSlider::new("focused-cs-alpha", s.color_value, ColorChannel::Alpha)
                 .length(280.0)
                 .show_label(true)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, next: PickerColor| {
                     st.color_value = next;
                     st.color_hex_edit = TextEdit::new(next.to_hex());
@@ -168,18 +175,21 @@ fn colorswatch_demo(s: &GalleryState, k: &Kit) -> El {
                     ColorSwatch::new(s.color_value)
                         .key("fsw-xs")
                         .size(SizeXl::Xs)
+                        .is_disabled(s.focused_disabled)
                         .build(k),
                 )
                 .child(
                     ColorSwatch::new(s.color_value)
                         .key("fsw-sm")
                         .size(SizeXl::Sm)
+                        .is_disabled(s.focused_disabled)
                         .build(k),
                 )
                 .child(
                     ColorSwatch::new(s.color_value)
                         .key("fsw-md")
                         .size(SizeXl::Md)
+                        .is_disabled(s.focused_disabled)
                         .build(k),
                 )
                 .child(
@@ -187,6 +197,7 @@ fn colorswatch_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("fsw-lg")
                         .size(SizeXl::Lg)
                         .shape(ColorSwatchShape::Square)
+                        .is_disabled(s.focused_disabled)
                         .build(k),
                 )
                 .child(
@@ -194,6 +205,7 @@ fn colorswatch_demo(s: &GalleryState, k: &Kit) -> El {
                         .key("fsw-xl")
                         .size(SizeXl::Xl)
                         .shape(ColorSwatchShape::Circle)
+                        .is_disabled(s.focused_disabled)
                         .build(k),
                 ),
         )
@@ -218,6 +230,7 @@ fn colorswatchpicker_demo(s: &GalleryState, k: &Kit) -> El {
                 .value(s.color_value)
                 .layout(ColorSwatchLayout::Stack)
                 .width(320.0)
+                .is_disabled(s.focused_disabled)
                 .on_change(|st: &mut GalleryState, next: PickerColor| {
                     st.color_value = next;
                     st.color_hex_edit = TextEdit::new(next.to_hex());

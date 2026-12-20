@@ -6,7 +6,7 @@
 ## Overview
 
 - **Crate:** `rune-heroui` (`0.19.1`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
-- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56"` with zero `[patch.crates-io]` entries
+- **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
 - **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
 - **Raw llms.txt:** `https://porabuild.com/runeheroui/llms.txt`
@@ -19,7 +19,7 @@
 
 ```toml
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "4e60bc86483a11f9d4e5e40501b5f5f6413e4e56" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7" }
 rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.19.1" }
 ```
 
@@ -264,7 +264,7 @@ Re-exported civil date/time types come from `rune_headless::date_time` (`DateVal
 - **Binaries & examples:** `rune-heroui-gallery` (`cargo run`), `hello`, `form`, `theme_switch`, `workspace`.
 - **Gallery scenes (112 total):** 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`, `surfaces-extras`, `forms`, `forms-inputs`, `navigation`, `navigation-extras`, `colors`, `dates`, `overlays`, `states`, `rune-kit-interop`, `modal-open`, `alert-dialog-open`, `drawer-open`, `popover-open`, `tooltip-open`, `hover-card-open`, `dropdown-open`, `select-open`, `combobox-open`, `toast-open`, `command-palette-open`), 69 `tile:<slug>` scenes (66 parity + 3 extras: `commandpalette`, `heroicon`, `hovercard`), and 18 `state:<name>` scenes.
 - **CLI flags (after `--`):** `--list-scenes`, `--scene <name>`, `--theme light|dark`, `--snap out.png`, `--tree tree.json`.
-- **WebAssembly embed params (`gallery/web.rs`):** `?theme=dark|light`, `?embed=1`, `?category=<id>`, `?component=<slug>` (chromeless 1-to-1 single-component stage with `?embed=1`, standalone header otherwise), `?tile=<slug>`, `?state=<name>`.
+- **WebAssembly embed params (`gallery/web.rs`):** `?theme=dark|light`, `?embed=1`, `?category=<id>`, `?component=<slug>` (chromeless 1-to-1 single-component stage with `?embed=1`, standalone header otherwise; includes special slug `component=theme-preview` for the live Theme Studio stage), `?tile=<slug>`, `?state=<name>`. Same-origin `postMessage` bridge accepts `runeheroui:set-theme`, `runeheroui:set-theme-doc` (`dark`, `reset`, `l`, `c`, `h`, `radius`, `borderWidth`, `vibrant`), `runeheroui:set-accent` (`default-blue` | `emerald` | `rose` | `amber`), `runeheroui:set-state` (`disabled`, `invalid`, `pending`), and `runeheroui:set-view` (preserves `accent` and `custom_theme`).
 
 ```sh
 cargo run -- --list-scenes

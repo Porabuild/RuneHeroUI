@@ -7,6 +7,7 @@ mod forms;
 mod navigation;
 mod overlays;
 mod surfaces;
+mod theme_preview;
 
 use rune::El;
 use rune_heroui::kit::Kit;
@@ -54,6 +55,9 @@ pub fn render(
     _dark: bool,
     layer: &mut Vec<El>,
 ) -> Option<FocusedDemo> {
+    if slug == "theme-preview" {
+        return Some(theme_preview::render(s, k));
+    }
     surfaces::render(slug, s, k)
         .or_else(|| buttons::render(slug, s, k))
         .or_else(|| navigation::render(slug, s, k))

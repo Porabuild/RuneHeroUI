@@ -256,7 +256,7 @@ const SCENES: &[Scene] = &[
 
 fn view(s: &GalleryState, cx: &mut Cx<GalleryState>) -> El {
     let dark = s.is_dark(cx.system_dark());
-    let theme = s.accent.build_theme(dark);
+    let theme = s.build_theme(dark);
     let k = to_kit(&theme);
 
     let mut layer = Vec::new();
