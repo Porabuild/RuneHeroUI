@@ -16,9 +16,29 @@ Read this guide before every implementation task.
   and headless runtime tests.
 - `examples/` — runnable `hello`, `form`, `theme_switch`, and `workspace` examples.
 - `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, `build_wasm.py`
-  (`[profile.wasm-release]`), `release.py`, and `sync_lucide.py`.
+  (`[profile.wasm-release]`), `release.py`, `seed_worktree.py`, and
+  `sync_lucide.py`.
+- `.cargo/config.toml` — keeps each checkout's compiled intermediates private.
 - `.github/workflows/` — `ci.yml`, `docs.yml`, `prepare-release.yml`,
-  `release.yml`, and weekly non-blocking `rune-canary.yml`.
+  `release.yml`, weekly non-blocking `rune-canary.yml`, and
+  `dependency-audit.yml` (weekly and on dependency changes, not a required check).
+
+## Working in several worktrees
+
+- Run `python3 scripts/seed_worktree.py` once before the first build in a new
+  worktree. It copies compiled dependencies from a sibling built with the same
+  `rustc`, never this crate. Without a sibling build, Cargo compiles everything
+  once.
+- Never point two checkouts at one build directory (`CARGO_BUILD_BUILD_DIR`, or
+  a changed `build-dir` in `.cargo/config.toml`). Cargo can then run the other
+  checkout's code without an error.
+- `CARGO_TARGET_DIR` still decides where finished binaries go. When it names a
+  shared folder, the last worktree to build owns `rune-heroui-gallery`. Set
+  `CARGO_TARGET_DIR=target` for a build whose binary you run by path. `doc/` is
+  shared the same way, and `cargo clean` deletes the whole shared folder,
+  including other projects' output.
+- A script that builds into a clean temporary folder must set
+  `CARGO_BUILD_BUILD_DIR` as well as `CARGO_TARGET_DIR`.
 
 ## Project invariants
 
@@ -41,6 +61,7 @@ Read this guide before every implementation task.
 | `src/components/` builder or overlay | `cargo test --lib components::<module>` | Full `fmt`, `clippy`, `test --all-targets`, `test --doc`, `doc --no-deps`, and affected state captures |
 | `gallery/` or `examples/` | `cargo test --bin rune-heroui-gallery` | Full `fmt`, `clippy`, `test --all-targets`, and `--snap` / `--tree` check for changed scenes |
 | Icons (`scripts/sync_lucide.py`) | `python3 -m py_compile scripts/sync_lucide.py` | `python3 scripts/sync_lucide.py --check` (when sibling icon source is present) and `cargo test --lib theme` |
+| `.cargo/config.toml`, `scripts/seed_worktree.py`, or `scripts/build_wasm.py` | `python3 scripts/test_worktrees.py` | The same tests, plus `cargo test --all-targets --all-features` |
 | Docs, `llms.txt`, or agent guides | Inspect links, paths, and commands against source | Verify code snippets compile or match real exports; no Rust build needed for prose-only changes |
 
 Report exactly which commands ran, which did not, and why. Never claim the full

@@ -318,12 +318,14 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 python3 scripts/sync_lucide.py --check
 
 # Build gallery with optional keycap/pointer overlays for video capture
+# (CARGO_TARGET_DIR keeps the binary in this checkout, where the commands below expect it)
+export CARGO_TARGET_DIR=target
 cargo build --bin rune-heroui-gallery --features keys-overlay
 
 # Run 132-tile pixel parity against HeroGPUI references with regression guards
 python3 scripts/pixel_parity.py \
   --bin target/debug/rune-heroui-gallery \
-  --out-dir /tmp/runeheroui-pixel-parity \
+  --out-dir target/parity/tiles \
   --check-min-iou 0.84 \
   --baseline-floors /path/to/baseline/scorecard.json \
   --max-drop 0.03
@@ -332,13 +334,13 @@ python3 scripts/pixel_parity.py \
 python3 scripts/pixel_parity.py \
   --mode states \
   --bin target/debug/rune-heroui-gallery \
-  --out-dir /tmp/runeheroui-states
+  --out-dir target/parity/states
 
 # Record scripted 60 fps parity videos, strips, and animation frames (requires ffmpeg + keys-overlay)
 python3 scripts/record_parity_videos.py record \
   --phase after \
   --bin target/debug/rune-heroui-gallery \
-  --out-dir /tmp/runeheroui-video/after
+  --out-dir target/parity/video/after
 ```
 
 ## License & Attribution

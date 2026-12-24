@@ -11,7 +11,7 @@ homepage = "https://porabuild.com/runeheroui"
 documentation = "https://porabuild.github.io/RuneHeroUI/"
 keywords = ["rune", "gui", "components", "heroui", "desktop"]
 categories = ["gui"]
-exclude = [".github/*", "docs/images/*", "scripts/video_scripts/*"]
+exclude = [".cargo/*", ".github/*", "docs/images/*", "scripts/video_scripts/*"]
 
 [features]
 default = ["components"]
@@ -99,6 +99,9 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3
+# Shrinks each build folder by about 40%. Remove this line to see Rune line
+# numbers in a backtrace.
+debug = false
 
 [profile.wasm-release]
 inherits = "release"

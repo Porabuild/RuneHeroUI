@@ -1,0 +1,9 @@
+[build]
+# Keep compiled intermediates inside each checkout. Cargo identifies this crate
+# by relative path and compares file times, so worktrees that share a build
+# directory (for example through CARGO_TARGET_DIR) can silently run each other's
+# code. Finished binaries still go to the target directory.
+#
+# `{workspace-root}` matters: worktrees under `.claude/worktrees/` also read the
+# main checkout's config, and a plain "target" would resolve to its folder.
+build-dir = "{workspace-root}/target"

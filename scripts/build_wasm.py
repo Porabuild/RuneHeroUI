@@ -40,6 +40,19 @@ def read_wasm_bindgen_version() -> str:
     raise RuntimeError("could not find wasm-bindgen in Cargo.lock")
 
 
+def cargo_target_directory() -> Path:
+    """Where Cargo puts finished artifacts; CARGO_TARGET_DIR can move it."""
+    proc = subprocess.run(
+        ["cargo", "metadata", "--format-version", "1", "--no-deps"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return Path(json.loads(proc.stdout)["target_directory"])
+
+
 def git_commit_sha() -> str:
     proc = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -363,7 +376,7 @@ def main() -> int:
         cargo_args.extend(["--profile", profile])
 
     subprocess.run(cargo_args, cwd=ROOT, env=env, check=True)
-    raw_wasm = ROOT / "target" / "wasm32-unknown-unknown" / profile / "rune-heroui-gallery.wasm"
+    raw_wasm = cargo_target_directory() / "wasm32-unknown-unknown" / profile / "rune-heroui-gallery.wasm"
     if not raw_wasm.is_file():
         raise RuntimeError(f"expected wasm artifact missing: {raw_wasm}")
 

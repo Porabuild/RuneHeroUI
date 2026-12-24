@@ -46,7 +46,9 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: linux-ci
+          # Not `linux-ci`: the docs workflow saves that key first, and a cache
+          # is never overwritten, so this job would restore docs-only output.
+          shared-key: linux-gates
           cache-on-failure: true
 
       - name: Formatting
@@ -96,6 +98,9 @@ jobs:
           else
             echo "::notice::Skipping scripts/sync_lucide.py --check (sibling HeroGPUI checkout not present on runner)."
           fi
+
+      - name: Worktree isolation and seeding tests
+        run: python3 scripts/test_worktrees.py
 
       - name: Validate release metadata consistency
         run: |
@@ -154,3 +159,6 @@ jobs:
 
       - name: Test (lib, all features)
         run: cargo test --lib --all-features
+
+      - name: Worktree isolation and seeding tests
+        run: python scripts/test_worktrees.py

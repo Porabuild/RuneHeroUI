@@ -55,22 +55,28 @@ regardless of host OS appearance.
 
 ## Capture and icon scripts
 
+`CARGO_TARGET_DIR=target` keeps the gallery binary and its captures inside this
+checkout. If your environment points that variable at a shared folder, another
+worktree can otherwise replace the binary between the build and the capture.
+
 - **Interactive state sheets (36 captures across 18 `state:*` scenes × light &
   dark):**
   ```sh
+  export CARGO_TARGET_DIR=target
   cargo build --bin rune-heroui-gallery --all-features
   python3 scripts/pixel_parity.py --mode states \
     --bin target/debug/rune-heroui-gallery \
-    --out-dir /tmp/runeheroui-states \
+    --out-dir target/parity/states \
     --jobs 4
   ```
 - **Focused embed sweep (140 captures + `--tree` layout audit across 70
   `focused:*` scenes × light & dark at `726×420`):**
   ```sh
+  export CARGO_TARGET_DIR=target
   cargo build --bin rune-heroui-gallery --all-features
   python3 scripts/pixel_parity.py --mode focused \
     --bin target/debug/rune-heroui-gallery \
-    --out-dir /tmp/runeheroui-focused \
+    --out-dir target/parity/focused \
     --jobs 4
   ```
 - **Icon table verification:**

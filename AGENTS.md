@@ -16,6 +16,8 @@ RuneHeroUI (`rune-heroui`) is a single-crate Rust UI component library built on
    tests before writing code. Do not emit GPUI APIs (`gpui::*`, `Render`,
    `IntoElement`, `app_focus_root`) or legacy design-token names.
 3. Read the matching task guide below before starting implementation work.
+4. In a new worktree, run `python3 scripts/seed_worktree.py` before the first
+   build to reuse dependencies a sibling worktree already compiled.
 
 ## Core commands
 
