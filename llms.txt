@@ -5,7 +5,7 @@
 
 ## Overview
 
-- **Crate:** `rune-heroui` (`0.20.3`, edition `2024`, MSRV `1.100`, `unsafe_code = "deny"`)
+- **Crate:** `rune-heroui` (`0.20.3`, edition `2024`, MSRV `1.101`, `unsafe_code = "deny"`)
 - **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
 - **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
