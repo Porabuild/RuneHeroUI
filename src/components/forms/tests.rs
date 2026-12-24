@@ -1671,3 +1671,50 @@ fn input_otp_light_mode_slots_show_neutral_border() {
         "light-mode Primary InputOtp slot should carry neutral border"
     );
 }
+
+#[test]
+fn list_box_large_selection_marks_rows_and_toggles_in_order() {
+    struct App {
+        selected: Vec<SharedString>,
+    }
+
+    fn view(s: &App, _: &mut Cx<App>) -> El {
+        ListBox::new("big")
+            .selection_mode(SelectionMode::Multiple)
+            .selected_keys(s.selected.iter().cloned())
+            .items((0..14).map(|i| ListBoxItem::new(format!("k{i}"), format!("Item {i}"))))
+            .on_selection_change(|a: &mut App, next| a.selected = next)
+            .build(kit(false))
+    }
+
+    let keys = |ids: &[usize]| -> Vec<SharedString> {
+        ids.iter().map(|i| format!("k{i}").into()).collect()
+    };
+    let mut rt = Runtime::new(
+        App {
+            selected: keys(&[11, 10, 9, 8, 7, 6, 5, 4, 3, 2]),
+        },
+        view,
+        (300.0, 900.0),
+        Env::new(false, 1.0),
+    );
+    rt.frame(0.0);
+
+    for (id, expected) in [
+        ("k7", vec![11, 10, 9, 8, 6, 5, 4, 3, 2]),
+        ("k0", vec![11, 10, 9, 8, 6, 5, 4, 3, 2, 0]),
+    ] {
+        let (x, y) = rt.find(&format!("big/item-{id}")).expect("row");
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+        assert_eq!(rt.state.selected, keys(&expected));
+    }
+
+    let tree = rt.accessibility_json();
+    for i in 0..14 {
+        let row = find_a11y(&tree, &format!("big/item-k{i}")).expect("row a11y");
+        let expected = [11, 10, 9, 8, 6, 5, 4, 3, 2, 0].contains(&i);
+        assert_eq!(states_of(row).contains(&"selected"), expected, "row {i}");
+    }
+}

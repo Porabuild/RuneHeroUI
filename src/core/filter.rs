@@ -60,6 +60,15 @@ impl Filter {
         self.fold(text).contains(&self.fold(substring))
     }
 
+    /// Folds `query` once, to check many texts against it with [`FilterQuery::matches`].
+    #[cfg(any(feature = "components", test))]
+    pub(crate) fn query(&self, query: &str) -> FilterQuery {
+        FilterQuery {
+            filter: *self,
+            needle: (!query.trim().is_empty()).then(|| self.fold(query)),
+        }
+    }
+
     /// `startsWith` — whether `text` begins with `prefix`.
     pub fn starts_with(&self, text: &str, prefix: &str) -> bool {
         self.fold(text).starts_with(&self.fold(prefix))
@@ -73,6 +82,14 @@ impl Filter {
     fn fold(&self, s: &str) -> String {
         let mut out = String::with_capacity(s.len());
         for ch in s.chars() {
+            if ch.is_ascii() {
+                out.push(if self.sensitivity.ignores_case() {
+                    ch.to_ascii_lowercase()
+                } else {
+                    ch
+                });
+                continue;
+            }
             let ch = if self.sensitivity.ignores_accents() {
                 unaccent(ch)
             } else {
@@ -85,6 +102,23 @@ impl Filter {
             }
         }
         out
+    }
+}
+
+/// A search query folded once by [`Filter::query`]. A blank query matches everything.
+#[cfg(any(feature = "components", test))]
+pub(crate) struct FilterQuery {
+    filter: Filter,
+    needle: Option<String>,
+}
+
+#[cfg(any(feature = "components", test))]
+impl FilterQuery {
+    /// Whether `text` holds the query anywhere, as [`Filter::contains`] decides it.
+    pub(crate) fn matches(&self, text: &str) -> bool {
+        self.needle
+            .as_ref()
+            .is_none_or(|needle| self.filter.fold(text).contains(needle))
     }
 }
 
@@ -146,6 +180,59 @@ mod tests {
         assert!(variant.contains("Café", "Café"));
         assert!(!variant.contains("Café", "Cafe"));
         assert!(!variant.contains("Café", "café"));
+    }
+
+    #[test]
+    fn ascii_folds_like_unaccent_and_lowercase() {
+        for byte in 0..=0x7F_u8 {
+            let ch = char::from(byte);
+            assert_eq!(unaccent(ch), ch);
+            let lower: String = ch.to_lowercase().collect();
+            for sensitivity in Sensitivity::ALL {
+                let expected = if sensitivity.ignores_case() {
+                    lower.clone()
+                } else {
+                    ch.to_string()
+                };
+                assert_eq!(Filter::new(sensitivity).fold(&ch.to_string()), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn folded_query_agrees_with_contains() {
+        let texts = [
+            "",
+            " ",
+            "Café Latte",
+            "CAFE",
+            "Ñandú",
+            "Ångström",
+            "İstanbul",
+            "straße",
+            "ΔΈΛΤΑ",
+            "東京 Tower",
+            "e\u{301}clair",
+        ];
+        let queries = [
+            "cafe", "É", " l", "ñ", "ANG", "i", "i\u{307}", "SS", "ß", "δέ", "京", "e\u{301}",
+        ];
+        for sensitivity in Sensitivity::ALL {
+            let filter = Filter::new(sensitivity);
+            for query in queries {
+                let folded = filter.query(query);
+                for text in texts {
+                    assert_eq!(
+                        folded.matches(text),
+                        filter.contains(text, query),
+                        "{sensitivity:?}: `{query}` in `{text}`"
+                    );
+                }
+            }
+            for blank in ["", " ", "\t\n"] {
+                assert!(texts.iter().all(|text| filter.query(blank).matches(text)));
+            }
+        }
     }
 
     #[test]

@@ -16,10 +16,12 @@ use rune_kit::headless::{
 };
 
 use crate::components::common::{
-    apply_focus_ring, control_font, control_gap, control_height, control_icon_size,
+    SelectedKeys, apply_focus_ring, control_font, control_gap, control_height, control_icon_size,
     disabled_opacity, hero_tokens, nonblank, soft_bg_for_role,
 };
-use crate::core::{Color, FieldVariant, Filter, Placement, SelectionMode, Sensitivity, Size};
+use crate::core::{
+    Color, FieldVariant, Filter, FilterQuery, Placement, SelectionMode, Sensitivity, Size,
+};
 use crate::theme::IconName;
 
 use super::{
@@ -81,14 +83,15 @@ impl AutocompleteOption {
 
     /// Returns whether this option matches `query` under `filter`.
     pub fn matches(&self, filter: &Filter, query: &str) -> bool {
-        if query.trim().is_empty() {
-            return true;
-        }
-        filter.contains(&self.label, query)
+        self.matches_query(&filter.query(query))
+    }
+
+    fn matches_query(&self, query: &FilterQuery) -> bool {
+        query.matches(&self.label)
             || self
                 .description
                 .as_deref()
-                .is_some_and(|desc| filter.contains(desc, query))
+                .is_some_and(|desc| query.matches(desc))
     }
 }
 
@@ -407,10 +410,11 @@ impl<'a> Autocomplete<'a> {
         let row_radius = theme.layout.capped(theme.layout.radius_lg());
         let resolved_w = self.width.unwrap_or(256.0);
 
+        let selected = SelectedKeys::new(self.selected_keys.iter().map(String::as_str));
         let selected_labels: Vec<&str> = self
             .options
             .iter()
-            .filter(|opt| self.selected_keys.iter().any(|k| k == &opt.value))
+            .filter(|opt| selected.contains(&opt.value))
             .map(|opt| opt.label.as_str())
             .collect();
         let has_selection = !selected_labels.is_empty();
@@ -610,11 +614,11 @@ impl<'a> Autocomplete<'a> {
             ));
         }
 
-        let filter = Filter::new(self.sensitivity);
+        let query = Filter::new(self.sensitivity).query(&self.query.text);
         let filtered: Vec<&AutocompleteOption> = self
             .options
             .iter()
-            .filter(|opt| opt.matches(&filter, &self.query.text))
+            .filter(|opt| opt.matches_query(&query))
             .collect();
 
         let mut rows = col().w_full().padding(6.0).gap(2.0).items_stretch();
@@ -634,8 +638,9 @@ impl<'a> Autocomplete<'a> {
             );
         } else {
             let selection_mode = self.selection_mode;
+            let current: Rc<[String]> = self.selected_keys.as_slice().into();
             for opt in filtered {
-                let is_selected = self.selected_keys.iter().any(|key| key == &opt.value);
+                let is_selected = selected.contains(&opt.value);
                 let mut label_col = col().shrink().min_w(0.0).gap(1.0).child(
                     text(opt.label.clone())
                         .font(k.ty.ui)
@@ -698,7 +703,7 @@ impl<'a> Autocomplete<'a> {
                     opt_row = k.interactive(opt_row);
                     opt_row = apply_focus_ring(k, opt_row, row_radius, false);
                     let val = opt.value.clone();
-                    let current = self.selected_keys.clone();
+                    let current = Rc::clone(&current);
                     let on_select = self.on_select.clone();
                     let on_selection_change = self.on_selection_change.clone();
                     let on_close = (selection_mode == SelectionMode::Single)
@@ -712,7 +717,7 @@ impl<'a> Autocomplete<'a> {
                             SelectionMode::None => return,
                             SelectionMode::Single => vec![val.clone()],
                             SelectionMode::Multiple => {
-                                let mut next = current.clone();
+                                let mut next = current.to_vec();
                                 if let Some(pos) = next.iter().position(|k| k == &val) {
                                     next.remove(pos);
                                 } else {

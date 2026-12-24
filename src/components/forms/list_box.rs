@@ -15,7 +15,7 @@ use rune::{
 use rune_kit::Kit;
 
 use crate::components::common::{
-    hero_tokens, nonblank, scoped_key, soft_bg_for_role, soft_fg_for_role,
+    SelectedKeys, hero_tokens, nonblank, scoped_key, soft_bg_for_role, soft_fg_for_role,
 };
 use crate::components::forms::danger_ink;
 
@@ -26,7 +26,7 @@ struct RowCtx<'a> {
     selection_mode: SelectionMode,
     selection_behavior: SelectionBehavior,
     disallow_empty: bool,
-    selected_keys: &'a [SharedString],
+    selected_keys: &'a Rc<[SharedString]>,
     on_select: &'a Option<KeyCb>,
     on_selection_change: &'a Option<SelectionCb>,
 }
@@ -385,7 +385,7 @@ impl ListBox {
 
         if !item.is_disabled && ctx.selection_mode != SelectionMode::None {
             let item_id = item.id;
-            let current = ctx.selected_keys.to_vec();
+            let current = Rc::clone(ctx.selected_keys);
             let mode = ctx.selection_mode;
             let behavior = ctx.selection_behavior;
             let disallow_empty = ctx.disallow_empty;
@@ -432,6 +432,9 @@ impl ListBox {
             })
             .sum();
 
+        let selected_keys: Rc<[SharedString]> = self.selected_keys.into();
+        let selected = SelectedKeys::new(selected_keys.iter().map(|key| &**key));
+
         let mut nav: Vec<NavItem> = Vec::with_capacity(total_items);
         let mut active_el_key: Option<String> = None;
         let mut first_enabled: Option<String> = None;
@@ -464,7 +467,7 @@ impl ListBox {
         if active_el_key.is_none() {
             active_el_key = nav
                 .iter()
-                .find(|n| !n.disabled && self.selected_keys.contains(&n.id))
+                .find(|n| !n.disabled && selected.contains(&n.id))
                 .map(|n| n.el_key.clone())
                 .or(first_enabled);
         }
@@ -481,7 +484,7 @@ impl ListBox {
             selection_mode: self.selection_mode,
             selection_behavior: self.selection_behavior,
             disallow_empty: self.disallow_empty_selection,
-            selected_keys: &self.selected_keys,
+            selected_keys: &selected_keys,
             on_select: &self.on_select,
             on_selection_change: &self.on_selection_change,
         };
@@ -490,7 +493,7 @@ impl ListBox {
         for (sec_idx, entry) in self.entries.into_iter().enumerate() {
             match entry {
                 ListBoxEntry::Item(item) => {
-                    let is_selected = self.selected_keys.contains(&item.id);
+                    let is_selected = selected.contains(&item.id);
                     let el_key = nav[flat_idx].el_key.clone();
                     let is_active = active_el_key.as_deref() == Some(el_key.as_str());
                     root = root.child(Self::build_row(
@@ -521,7 +524,7 @@ impl ListBox {
                         );
                     }
                     for item in sec.items {
-                        let is_selected = self.selected_keys.contains(&item.id);
+                        let is_selected = selected.contains(&item.id);
                         let el_key = nav[flat_idx].el_key.clone();
                         let is_active = active_el_key.as_deref() == Some(el_key.as_str());
                         group = group.child(Self::build_row(
@@ -555,7 +558,7 @@ impl ListBox {
             .map(|n| (n.id, n.el_key))
             .collect();
         if !enabled_nav.is_empty() {
-            let current_selected = self.selected_keys;
+            let current_selected = Rc::clone(&selected_keys);
             let mode = self.selection_mode;
             let behavior = self.selection_behavior;
             let disallow_empty = self.disallow_empty_selection;

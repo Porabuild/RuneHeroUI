@@ -50,6 +50,9 @@ jobs:
           # is never overwritten, so this job would restore docs-only output.
           shared-key: linux-gates
           cache-on-failure: true
+          # Pull requests only read caches. Their own copies cannot be shared and
+          # push release caches out of the repository's storage limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Formatting
         run: cargo fmt --all -- --check
@@ -102,6 +105,9 @@ jobs:
       - name: Worktree isolation and seeding tests
         run: python3 scripts/test_worktrees.py
 
+      - name: Measured speed-ups stay in place
+        run: python3 scripts/test_hot_paths.py
+
       - name: Validate release metadata consistency
         run: |
           python3 -m py_compile scripts/release.py
@@ -129,6 +135,7 @@ jobs:
         with:
           shared-key: macos-ci
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check (all targets, all features)
         run: cargo check --all-targets --all-features
@@ -153,6 +160,7 @@ jobs:
         with:
           shared-key: windows-ci
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check (all targets, all features)
         run: cargo check --all-targets --all-features

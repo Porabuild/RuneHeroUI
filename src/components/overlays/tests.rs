@@ -1725,3 +1725,67 @@ fn popover_keyboard_escape_and_focus_return() {
     settle(&mut rt);
     assert_eq!(focused_key(&rt).as_deref(), Some("kpop-btn"));
 }
+
+#[test]
+fn autocomplete_large_selection_marks_rows_and_toggles_in_order() {
+    struct App {
+        query: TextEdit,
+        selected: Vec<String>,
+    }
+
+    fn view(s: &App, _: &mut rune::Cx<App>) -> El {
+        let mut layer = Vec::new();
+        let ac = Autocomplete::new("big", &s.query)
+            .open(true)
+            .max_height(2_000.0)
+            .selection_mode(crate::core::SelectionMode::Multiple)
+            .selected_keys(s.selected.clone())
+            .options((0..14).map(|i| AutocompleteOption::new(format!("k{i}"), format!("Item {i}"))))
+            .on_selection_change(|a: &mut App, keys| a.selected = keys.to_vec())
+            .build(kit(false), &mut layer);
+        root(col().w_full().h_full().padding(20.0).child(ac), layer)
+    }
+
+    let keys = |ids: &[usize]| ids.iter().map(|i| format!("k{i}")).collect::<Vec<_>>();
+    let mut rt = Runtime::new(
+        App {
+            query: TextEdit::new(""),
+            selected: keys(&[11, 10, 9, 8, 7, 6, 5, 4, 3, 2]),
+        },
+        view,
+        (800.0, 1_200.0),
+        Env::new(false, 1.0),
+    );
+    settle(&mut rt);
+
+    click_key(&mut rt, "big-option-k7");
+    assert_eq!(rt.state.selected, keys(&[11, 10, 9, 8, 6, 5, 4, 3, 2]));
+    click_key(&mut rt, "big-option-k0");
+    assert_eq!(rt.state.selected, keys(&[11, 10, 9, 8, 6, 5, 4, 3, 2, 0]));
+
+    let a11y = rt.accessibility_json().to_string();
+    assert_eq!(a11y.matches("\"selected\"").count(), 10, "{a11y}");
+}
+
+#[test]
+fn command_item_matches_label_group_description_and_keywords() {
+    let filter = Filter::new(Sensitivity::Base);
+    let item = CommandItem::new("open", "Öffnen")
+        .description("Opens a file")
+        .keywords(["load", "Café"]);
+    for (group, query, expected) in [
+        ("Files", "offnen", true),
+        ("Files", "FILES", true),
+        ("Files", "a file", true),
+        ("Files", "cafe", true),
+        ("Files", "close", false),
+        ("", "files", false),
+        ("", "  ", true),
+    ] {
+        assert_eq!(
+            item.matches(&filter, group, query),
+            expected,
+            "`{query}` in group `{group}`"
+        );
+    }
+}

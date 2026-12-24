@@ -45,6 +45,8 @@ matrix in [`docs/agents/workflow.md`](docs/agents/workflow.md).
   `Runtime` tests.
 - [Headless and gallery](docs/agents/headless-gallery.md) — 112 gallery scenes,
   examples, CLI capture flags, and parity/icon scripts.
+- [Performance skill](.claude/skills/performance/SKILL.md) — read before changing
+  a list, picker or search component, and before measuring or optimising.
 
 `CLAUDE.md` is a symlink to this file. [`llms.txt`](llms.txt) supplements these
 guides and does not replace reading the implementation and tests.

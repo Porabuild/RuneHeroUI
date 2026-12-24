@@ -11,7 +11,7 @@ homepage = "https://porabuild.com/runeheroui"
 documentation = "https://porabuild.github.io/RuneHeroUI/"
 keywords = ["rune", "gui", "components", "heroui", "desktop"]
 categories = ["gui"]
-exclude = [".cargo/*", ".github/*", "docs/images/*", "scripts/video_scripts/*"]
+exclude = [".cargo/*", ".claude/*", ".github/*", "docs/images/*", "scripts/video_scripts/*"]
 
 [features]
 default = ["components"]

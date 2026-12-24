@@ -16,8 +16,8 @@ Read this guide before every implementation task.
   and headless runtime tests.
 - `examples/` — runnable `hello`, `form`, `theme_switch`, and `workspace` examples.
 - `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, `build_wasm.py`
-  (`[profile.wasm-release]`), `release.py`, `seed_worktree.py`, and
-  `sync_lucide.py`.
+  (`[profile.wasm-release]`), `release.py`, `seed_worktree.py`,
+  `sync_lucide.py`, and `test_hot_paths.py`.
 - `.cargo/config.toml` — keeps each checkout's compiled intermediates private.
 - `.github/workflows/` — `ci.yml`, `docs.yml`, `prepare-release.yml`,
   `release.yml`, weekly non-blocking `rune-canary.yml`, and
@@ -49,7 +49,9 @@ Read this guide before every implementation task.
    (`-D warnings`), and `#![warn(missing_docs)]` (`RUSTDOCFLAGS="-D warnings"`).
 3. Feature tiers remain clean: `core` builds without `rune-kit` or
    `rune-headless`; `theme` builds without `components`; `serde` is optional.
-4. Keep `rune-kit` unmodified — attach custom tokens through
+4. Only `main` saves CI caches (`save-if` on every `rust-cache` step in
+   `ci.yml`); pull requests read them.
+5. Keep `rune-kit` unmodified — attach custom tokens through
    `Kit::with_ext(HeroTokens)` instead of forking upstream widgets.
 
 ## Verification by change type
