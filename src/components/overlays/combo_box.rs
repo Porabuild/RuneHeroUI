@@ -1,6 +1,6 @@
 //! HeroUI v3 [`ComboBox`] and [`ComboBoxOption`] filterable input + dropdown overlay.
 
-use crate::core::{Color, FieldVariant, Filter, Placement, Sensitivity, Size};
+use crate::core::{Color, FieldVariant, Filter, FilterQuery, Placement, Sensitivity, Size};
 use crate::theme::IconName;
 use rune::{
     AnyPressHandler, EditLens, El, HasPopup, ScrollSpec, TextEdit, Tx, TxHandler, col, el, icon,
@@ -71,14 +71,15 @@ impl ComboBoxOption {
 
     /// Returns whether this option matches `query` under `filter`.
     pub fn matches(&self, filter: &Filter, query: &str) -> bool {
-        if query.trim().is_empty() {
-            return true;
-        }
-        filter.contains(&self.label, query)
+        self.matches_query(&filter.query(query))
+    }
+
+    fn matches_query(&self, query: &FilterQuery) -> bool {
+        query.matches(&self.label)
             || self
                 .description
                 .as_deref()
-                .is_some_and(|desc| filter.contains(desc, query))
+                .is_some_and(|desc| query.matches(desc))
     }
 }
 
@@ -432,11 +433,11 @@ impl<'a> ComboBox<'a> {
             return wrapper;
         }
 
-        let filter = Filter::new(self.sensitivity);
+        let query = Filter::new(self.sensitivity).query(&self.query.text);
         let filtered: Vec<&ComboBoxOption> = self
             .options
             .iter()
-            .filter(|opt| opt.matches(&filter, &self.query.text))
+            .filter(|opt| opt.matches_query(&query))
             .collect();
 
         let mut rows = col().w_full().padding(6.0).gap(2.0).items_stretch();

@@ -41,6 +41,15 @@ adapters.
   (`press_scale_snap_reduced_motion(true)`).
 - Do not add `#[allow(...)]` without a `reason = "..."`.
 
+## Per-row work in lists
+
+`build` runs on every state change, so work repeated for each row adds up.
+
+- Look up selected rows with `SelectedKeys` (`common.rs`), and share the
+  selection with row callbacks as one `Rc<[_]>`. Never search or copy it per row.
+- Fold a search query once with `Filter::query`, then call `matches` per row.
+- `scripts/test_hot_paths.py` enforces both in CI. Add new pickers to its list.
+
 ## Headless behavior tests
 
 Each component module keeps tests in `src/components/<module>/tests.rs`:

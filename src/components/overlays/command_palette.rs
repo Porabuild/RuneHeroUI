@@ -1,6 +1,6 @@
 //! HeroUI v3 [`CommandPalette`], [`CommandGroup`], and [`CommandItem`] search dialog.
 
-use crate::core::{Backdrop, Filter, Sensitivity};
+use crate::core::{Backdrop, Filter, FilterQuery, Sensitivity};
 use crate::theme::IconName;
 use rune::{
     EditLens, El, ScrollSpec, TextEdit, TextStyle, Tx, TxHandler, col, el, icon, row, spacer, text,
@@ -84,16 +84,17 @@ impl CommandItem {
 
     /// Returns whether this command matches `query` (or its `group_title`) under `filter`.
     pub fn matches(&self, filter: &Filter, group_title: &str, query: &str) -> bool {
-        if query.trim().is_empty() {
-            return true;
-        }
-        filter.contains(&self.label, query)
-            || (!group_title.is_empty() && filter.contains(group_title, query))
+        let query = filter.query(query);
+        query.matches(group_title) || self.matches_query(&query)
+    }
+
+    fn matches_query(&self, query: &FilterQuery) -> bool {
+        query.matches(&self.label)
             || self
                 .description
                 .as_deref()
-                .is_some_and(|desc| filter.contains(desc, query))
-            || self.keywords.iter().any(|kw| filter.contains(kw, query))
+                .is_some_and(|desc| query.matches(desc))
+            || self.keywords.iter().any(|kw| query.matches(kw))
     }
 }
 
@@ -281,8 +282,7 @@ impl<'a> CommandPalette<'a> {
         let theme = hero_tokens(k).theme.clone();
         let radius = theme.layout.capped(theme.layout.radius_2xl());
         let row_radius = theme.layout.capped(theme.layout.radius_lg());
-        let filter = Filter::new(self.sensitivity);
-        let q = self.query.text.as_str();
+        let query = Filter::new(self.sensitivity).query(&self.query.text);
 
         let mut input = text_input(self.query, TextStyle::new(15.0, 400.0).lh(22.0))
             .key(format!("{}-input", self.key))
@@ -356,10 +356,11 @@ impl<'a> CommandPalette<'a> {
         let mut first_active_marked = false;
 
         for (group_idx, group) in groups.iter().enumerate() {
+            let title_matches = query.matches(&group.title);
             let matching: Vec<&CommandItem> = group
                 .items
                 .iter()
-                .filter(|item| item.matches(&filter, &group.title, q))
+                .filter(|item| title_matches || item.matches_query(&query))
                 .collect();
             if matching.is_empty() {
                 continue;

@@ -5,6 +5,7 @@
 //! disabled dimming, and semantic role colors stay consistent.
 
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 use crate::core::{Color, Size};
 use crate::theme::{HeroTokens, Theme, role_color};
@@ -28,6 +29,31 @@ pub fn nonblank(s: impl Into<String>) -> Option<String> {
 /// Scopes a child element key beneath a component's base key (`"{base}/{child}"`).
 pub fn scoped_key(base: &str, child: &str) -> String {
     format!("{base}/{child}")
+}
+
+/// Selected keys indexed once per build, so checking a row does not search the
+/// whole selection again.
+pub(crate) struct SelectedKeys<'a> {
+    keys: Vec<&'a str>,
+    index: Option<HashSet<&'a str>>,
+}
+
+impl<'a> SelectedKeys<'a> {
+    /// Up to this many keys, comparing each one is cheaper than hashing.
+    const LINEAR_MAX: usize = 8;
+
+    pub(crate) fn new(keys: impl IntoIterator<Item = &'a str>) -> Self {
+        let keys: Vec<&str> = keys.into_iter().collect();
+        let index = (keys.len() > Self::LINEAR_MAX).then(|| keys.iter().copied().collect());
+        Self { keys, index }
+    }
+
+    pub(crate) fn contains(&self, key: &str) -> bool {
+        match &self.index {
+            Some(index) => index.contains(key),
+            None => self.keys.contains(&key),
+        }
+    }
 }
 
 /// Desktop control height in logical points for `size` (`32 / 36 / 40`).
@@ -128,6 +154,22 @@ mod tests {
         assert_eq!(nonblank("   \t\n"), None);
         assert_eq!(nonblank("save"), Some("save".to_owned()));
         assert_eq!(scoped_key("modal", "close"), "modal/close");
+    }
+
+    #[test]
+    fn selected_keys_agree_with_a_linear_search_at_every_size() {
+        for count in [0, 1, 8, 9, 40] {
+            let mut keys: Vec<String> = (0..count).map(|i| format!("k{i}")).collect();
+            keys.extend(keys.first().cloned());
+            let selected = SelectedKeys::new(keys.iter().map(String::as_str));
+            for probe in ["k0", "k7", "k8", "k9", "k39", "k40", "K0", ""] {
+                assert_eq!(
+                    selected.contains(probe),
+                    keys.iter().any(|key| key == probe),
+                    "{count} keys, probe `{probe}`"
+                );
+            }
+        }
     }
 
     #[test]
