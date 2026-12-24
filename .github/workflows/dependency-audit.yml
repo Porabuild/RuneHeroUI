@@ -1,0 +1,48 @@
+name: Dependency audit
+
+# RustSec advisories for every locked crate. Runs when dependencies change, and
+# weekly so advisories against unchanged dependencies still surface. It is not a
+# required check: a new upstream advisory must not block unrelated merges.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/dependency-audit.yml"
+  pull_request:
+    paths: *paths
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    name: Rust advisory audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Rust 1.100.1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.100.1"
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny
+
+      - name: Audit locked dependencies
+        run: cargo deny --locked --all-features check advisories
