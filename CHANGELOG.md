@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.20.3] - 2026-12-24
+
+### Changed
+
+- perf: speed up picker selection and search, save CI caches only from main (#23) (0ad9d9f)
+- build: isolate worktree builds and speed up the first build (#22) (9f2431d)
+
 ## [0.20.2] - 2026-12-20
 
 ### Changed
@@ -72,7 +79,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - OKLCH/OKLab theme engine (`Theme`, `ThemeBuilder`, `HeroTokens`, `Kit::with_ext` adapter), optional `serde` `ThemeDocument`, and 245 embedded Lucide icons (`lucide-static` v1.31.0).
 - Headless component gallery (`rune-heroui-gallery`) with 109 scenes, runnable examples (`hello`, `form`, `theme_switch`), 3-OS release binaries, `SHA256SUMS.txt`, and GitHub Pages rustdoc.
 
-[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/Porabuild/RuneHeroUI/compare/v0.20.3...HEAD
+[0.20.3]: https://github.com/Porabuild/RuneHeroUI/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/Porabuild/RuneHeroUI/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/Porabuild/RuneHeroUI/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/Porabuild/RuneHeroUI/compare/v0.19.1...v0.20.0
