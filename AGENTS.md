@@ -2,7 +2,7 @@
 
 RuneHeroUI (`rune-heroui`) is a single-crate Rust UI component library built on
 [`anomalyco/rune`](https://github.com/anomalyco/rune) (`rune-kit` and
-`rune-headless`). The repository targets Rust `1.100`, edition `2024`,
+`rune-headless`). The repository targets Rust `1.101`, edition `2024`,
 `unsafe_code = "deny"`, and pins every Rune git dependency in `Cargo.toml` at
 `rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7"` with zero
 `[patch.crates-io]` entries.
