@@ -14,7 +14,8 @@ Follow [Per-row work in lists](../../../docs/agents/components.md#per-row-work-i
   callbacks as one `Rc<[_]>`. See `src/components/forms/list_box.rs`.
 - Fold a search query once with `Filter::query`, then call `matches` per row.
   See `src/components/overlays/command_palette.rs`.
-- Add a new picker to `PICKERS` in `scripts/test_hot_paths.py`, then run it.
+- Add a new picker to `PICKERS` in `scripts/test_hot_paths.py`, then run
+  `python3 scripts/test_hot_paths.py`.
 - Every `Swatinem/rust-cache` step in `ci.yml` saves from `main` only.
 
 ## Before calling something slow
@@ -50,12 +51,15 @@ Follow [Per-row work in lists](../../../docs/agents/components.md#per-row-work-i
 
 ## Comparing two versions
 
-Work in a temporary folder outside the repository. Export the old version with
-`git archive HEAD | tar -x -C <tmp>/old`, and change `version` in its
-`Cargo.toml` so that Cargo accepts both copies. Create `<tmp>/cmp` with the
-files below, copy the repository's `Cargo.lock` into it, and set both
+Work in a temporary folder outside the repository. Choose the baseline commit
+explicitly. `HEAD` works when the change is still uncommitted. Create
+`<tmp>/old`, export the baseline with `git archive <baseline> | tar -x -C <tmp>/old`,
+and change `version` in its `Cargo.toml` so that Cargo accepts both copies.
+Create `<tmp>/cmp` with the files below, copy the repository's `Cargo.lock`
+into it, and set both
 `CARGO_TARGET_DIR` and `CARGO_BUILD_BUILD_DIR` to a folder under `<tmp>`.
-Build with `cargo build --release` on the Rust version named in `AGENTS.md`.
+Build with `cargo build --release` using the Rust version from `Cargo.toml`
+(`package.rust-version`).
 
 `Cargo.toml` (use the repository's Rune `rev`):
 

@@ -10,9 +10,9 @@ Hybrid [HeroUI v3.2.7](https://www.heroui.com) design system built on [`anomalyc
 RuneHeroUI `0.20.3` ships as a **single Rust crate** (`rune-heroui`, edition `2024`, `rust-version = "1.101"`, `unsafe_code = "deny"`) with **66 HeroUI v3.2.7 component tiles** (plus `HeroIcon`, `HoverCard`, and `CommandPalette`), OKLCH/OKLab theme tokens, 245 embedded Lucide icons (`lucide-static` v1.31.0), and unmodified `rune-kit` interop under a single `Kit`. All Rune crates are pinned to `https://github.com/anomalyco/rune` at revision `cd842ba4d8ebfe06e99ce02c7d44a562d170eea7` with zero `[patch.crates-io]` entries.
 
 - **Website & docs:** <https://porabuild.com/runeheroui> · [Documentation](https://porabuild.com/runeheroui/docs/getting-started) · [Components](https://porabuild.com/runeheroui/docs/components)
-- **AI agent files:** [`llms.txt`](llms.txt) ([raw endpoint](https://porabuild.com/runeheroui/llms.txt)) · [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) · [`docs/agents/`](docs/agents/workflow.md)
+- **AI agent files:** [`llms.txt`](llms.txt) ([raw on main](https://raw.githubusercontent.com/Porabuild/RuneHeroUI/main/llms.txt)) · [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) · [`docs/agents/`](docs/agents/workflow.md)
 - **API docs (rustdoc):** <https://porabuild.github.io/RuneHeroUI/> (auto-deployed from `main` via `.github/workflows/docs.yml`)
-- **CI:** parallel Linux (full gates, 66-component a11y/keyboard/reduced-motion sweep, 36-capture state parity), macOS, and Windows jobs (`.github/workflows/ci.yml`)
+- **CI:** parallel Linux (full gates, accessibility, keyboard and reduced-motion tests, state captures and focused layout audits), macOS, and Windows jobs (`.github/workflows/ci.yml`)
 - **Releases:** tag-driven `v*` or manual `workflow_dispatch` workflow publishing Linux (x64, ARM64), macOS, and Windows gallery binaries plus the WebAssembly bundle (`wasm32-web.tar.gz`) with `SHA256SUMS.txt` and build provenance attestations (`.github/workflows/release.yml`, prepared via `.github/workflows/prepare-release.yml`)
 
 <picture>
@@ -246,7 +246,7 @@ Both HeroUI components and native `rune-kit` widgets read from the same `Kit`:
 use rune_heroui::rune::{Cx, El, col};
 use rune_heroui::{Button, Color, RgbaColor, Variant, kit, root, theme};
 
-fn view(cx: &mut Cx<()>) -> El {
+fn view(_: &(), cx: &mut Cx<()>) -> El {
     let k = theme::kit(cx.system_dark());
     let layer = Vec::new();
     let _role: Color = Color::Accent;
@@ -273,7 +273,7 @@ fn view(cx: &mut Cx<()>) -> El {
 
 ## Gallery & Examples
 
-- **Gallery (`rune-heroui-gallery`, `gallery/`):** **10 categories** (`Overview`, `Buttons`, `Surfaces`, `Forms`, `Navigation`, `Colors`, `Dates`, `Overlays`, `States`, `Interop`), **25 shell scenes**, **66 `tile:<slug>` scenes** (132 light/dark parity tiles), and **18 `state:<name>` scenes** (36 open-overlay and forced-state renders).
+- **Gallery** Run `cargo run -- --list-scenes` for shell scenes, `tile:<slug>` parity and extra tiles, `state:<name>` interaction states and `focused:<slug>` embeds. See the [headless guide](docs/agents/headless-gallery.md) for capture sizes and the WebAssembly bridge.
 - **`examples/hello.rs` (`hello`):** Minimal card, switch, button, chip, icon, and typography app (`--scene on`).
 - **`examples/form.rs` (`form`):** Validated sign-up form with `Input`, `InputGroup`, `Select`, `Checkbox`, `Switch`, `Alert`, and `Form` (`--scene error|filled|submitted`).
 - **`examples/theme_switch.rs` (`theme_switch`):** Live Light/Dark and OKLCH preset switcher driving HeroUI and native `rune-kit` widgets (`Callout`, `Badge`, `Keybind`, `Table`) side by side (`--scene dark|emerald|rose|amber-dark`).
@@ -298,7 +298,10 @@ cargo run --example form -- --list-scenes
 cargo run --example theme_switch -- --scene emerald --theme dark --snap out.png
 
 # Dump the rendered element/accessibility tree to JSON
-cargo run --example hello -- --scene on --tree tree.json
+cargo run --example hello -- --scene on --theme light --tree tree.json
+
+# Inspect the same interactive stage used by the WebAssembly embed
+cargo run -- --scene focused:button --theme dark --size 726x420 --scale 1 --settle --snap button.png --tree button.json
 ```
 
 ## Verification & Parity Tooling
@@ -314,7 +317,8 @@ cargo test --all-targets --all-features
 cargo test --doc --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 
-# Verify generated Lucide v1.31.0 icon table (245 icons)
+# Compare the generated icon table with the sibling HeroGPUI assets
+# Pass --lucide-dir if the Lucide SVGs live elsewhere
 python3 scripts/sync_lucide.py --check
 
 # Build gallery with optional keycap/pointer overlays for video capture
@@ -322,9 +326,10 @@ python3 scripts/sync_lucide.py --check
 export CARGO_TARGET_DIR=target
 cargo build --bin rune-heroui-gallery --features keys-overlay
 
-# Run 132-tile pixel parity against HeroGPUI references with regression guards
+# Pixel parity needs Pillow and the HeroGPUI reference files
 python3 scripts/pixel_parity.py \
   --bin target/debug/rune-heroui-gallery \
+  --ref-dir /path/to/HeroGPUI/.shots \
   --out-dir target/parity/tiles \
   --check-min-iou 0.84 \
   --baseline-floors /path/to/baseline/scorecard.json \
