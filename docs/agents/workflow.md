@@ -11,13 +11,13 @@ Read this guide before every implementation task.
   (`serde` feature).
 - `src/components/` — six modules (`display`, `buttons`, `forms`, `overlays`,
   `colors`, `dates`) plus shared `common.rs` helpers (`components` feature).
-- `gallery/` — `rune-heroui-gallery` binary with 25 shell scenes, 69
-  `tile:<slug>` scenes, 18 `state:<name>` scenes, 70 `focused:<slug>` scenes,
-  and headless runtime tests.
+- `gallery/` — `rune-heroui-gallery` registers shell, tile, state and focused
+  scenes in `gallery/main.rs`. See [headless and gallery](headless-gallery.md)
+  for captures, WebAssembly embeds and the tests in `gallery/tests.rs`.
 - `examples/` — runnable `hello`, `form`, `theme_switch`, and `workspace` examples.
 - `scripts/` — `pixel_parity.py`, `record_parity_videos.py`, `build_wasm.py`
   (`[profile.wasm-release]`), `release.py`, `seed_worktree.py`,
-  `sync_lucide.py`, and `test_hot_paths.py`.
+  `sync_lucide.py`, `test_worktrees.py` and `test_hot_paths.py`.
 - `.cargo/config.toml` — keeps each checkout's compiled intermediates private.
 - `.github/workflows/` — `ci.yml`, `docs.yml`, `prepare-release.yml`,
   `release.yml`, weekly non-blocking `rune-canary.yml`, and
@@ -54,17 +54,32 @@ Read this guide before every implementation task.
 5. Keep `rune-kit` unmodified — attach custom tokens through
    `Kit::with_ext(HeroTokens)` instead of forking upstream widgets.
 
+## Keeping agent instructions current
+
+- Use `Cargo.toml` for the checkout's Rust minimum, edition, features and Rune
+  revision. Check the tagged manifest for installation examples. A change on
+  `main` can raise the Rust minimum before the next release.
+- Edit `AGENTS.md` once for all agents. Preserve the `CLAUDE.md` symlink.
+  Update the root `llms.txt` alongside changes to public builders, exports,
+  features or gallery scenes. The website mirror syncs separately.
+- Run `python3 scripts/release.py check` to validate package versions, install
+  tags, the changelog and Rune pins. Check the Rust minimum separately in
+  `AGENTS.md`, `llms.txt`, `README.md` and the workflow toolchains.
+- Use `cargo run -- --list-scenes` to verify scene IDs. Run
+  `cargo test --bin rune-heroui-gallery agent_guide_matches_registered_scenes`
+  to compare the counts in `llms.txt` with the live registry.
+
 ## Verification by change type
 
 | Change | Iterate with | Before handoff |
 | --- | --- | --- |
 | `src/core/` logic | `cargo check --no-default-features --features core` | `cargo fmt --all -- --check`, feature checks (`core`, `theme`, `theme,serde`), `cargo test --lib --all-features` |
 | `src/theme/` tokens or `serde` | `cargo check --no-default-features --features theme,serde` | Feature matrix, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --all-targets --all-features`, `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` |
-| `src/components/` builder or overlay | `cargo test --lib components::<module>` | Full `fmt`, `clippy`, `test --all-targets`, `test --doc`, `doc --no-deps`, and affected state captures |
-| `gallery/` or `examples/` | `cargo test --bin rune-heroui-gallery` | Full `fmt`, `clippy`, `test --all-targets`, and `--snap` / `--tree` check for changed scenes |
+| `src/components/` builder or overlay | `cargo test --lib components::<module>` | Full `fmt`, `clippy`, `test --all-targets`, `test --doc`, `doc --no-deps`, and affected state and focused captures. For pickers or search, run `python3 scripts/test_hot_paths.py` |
+| `gallery/` or `examples/` | `cargo test --bin rune-heroui-gallery` | Full `fmt`, `clippy`, `test --all-targets`, and `--snap` / `--tree` for changed scenes. For WebAssembly, also run `cargo check --locked --target wasm32-unknown-unknown --bin rune-heroui-gallery` |
 | Icons (`scripts/sync_lucide.py`) | `python3 -m py_compile scripts/sync_lucide.py` | `python3 scripts/sync_lucide.py --check` (when sibling icon source is present) and `cargo test --lib theme` |
 | `.cargo/config.toml`, `scripts/seed_worktree.py`, or `scripts/build_wasm.py` | `python3 scripts/test_worktrees.py` | The same tests, plus `cargo test --all-targets --all-features` |
-| Docs, `llms.txt`, or agent guides | Inspect links, paths, and commands against source | Verify code snippets compile or match real exports; no Rust build needed for prose-only changes |
+| Docs, `llms.txt`, or agent guides | Inspect links, paths, and commands against source | Run the relevant checks above and compile changed Rust snippets. Prose-only edits need no Rust build |
 
 Report exactly which commands ran, which did not, and why. Never claim the full
 gate passed after running only a focused check.

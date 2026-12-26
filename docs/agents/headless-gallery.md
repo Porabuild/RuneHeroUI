@@ -5,49 +5,55 @@ parity scripts.
 
 ## Gallery scenes and examples
 
-- **Gallery binary (`rune-heroui-gallery`, `gallery/main.rs`):** 182 registered
-  scenes total:
-  - 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`,
-    `surfaces-extras`, `forms`, `forms-inputs`, `navigation`,
-    `navigation-extras`, `colors`, `dates`, `overlays`, `states`,
-    `rune-kit-interop`, and 11 `*-open` overlay scenes)
-  - 69 `tile:<slug>` scenes (`gallery/tiles/mod.rs`: 66 parity + 3 extras:
-    `commandpalette`, `heroicon`, `hovercard`)
-  - 18 `state:<name>` scenes for open overlays and forced interactive states
-  - 70 `focused:<slug>` scenes (69 `COMPONENT_SPECS` slugs + `theme-preview`)
-    rendering the chromeless `726×420` interactive embed stage
-- **Examples:** `examples/hello.rs`, `examples/form.rs`,
-  `examples/theme_switch.rs`, and `examples/workspace.rs`.
-- **WebAssembly embed query params (`gallery/web.rs`):** `?theme=dark|light`,
-  `?embed=1`, `?category=<id>`, `?component=<slug>` (chromeless 1-to-1
-  single-component interactive stage when paired with `?embed=1`, or compact
-  standalone header with `Full category` switch when opened directly; includes
-  special slug `component=theme-preview` for the live Theme Studio showcase),
-  `?tile=<slug>`, and `?state=<name>`.
-- **Same-origin `postMessage` bridge (`gallery/web.rs`):**
-  - `runeheroui:set-theme`: `{ dark: boolean }` (updates appearance and
-    `document.documentElement.dataset.theme`).
-  - `runeheroui:set-theme-doc`: `{ dark?, reset?, l?, c?, h?, radius?, borderWidth?, vibrant? }`
-    (applies live `CustomThemeSpec` overrides or clears them when `reset: true`).
-  - `runeheroui:set-accent`: `{ accent: "default-blue" | "emerald" | "rose" | "amber" }`
-    (clears `custom_theme` and selects a preset accent).
-  - `runeheroui:set-state`: `{ disabled?, invalid?, pending? }` (toggles live
-    focused-demo state flags across supported components).
-  - `runeheroui:set-view`: `{ theme?, category?, tile?, state?, component? }`
-    (switches active view and clears overlays while preserving `accent` and
-    `custom_theme`).
+Run `cargo run -- --list-scenes` for the registry in `gallery/main.rs`.
+See [the scene inventory](../../llms.txt) for counts checked by the gallery tests.
+
+| Scene | Use it to inspect | Source |
+| --- | --- | --- |
+| `overview`, `dropdown-open` | Full gallery shell and navigation | `gallery/pages/`, `gallery/ui.rs` |
+| `tile:datepicker` | A component tile at 624×361 | `TILE_SLUGS` and `EXTRA_TILE_SLUGS` in `gallery/tiles/mod.rs` |
+| `state:dropdown-open` | An isolated open overlay or forced state at 624×361 | `STATE_SLUGS` and `gallery/tiles/states.rs` |
+| `focused:button` | An interactive embed at 726×420 | `COMPONENT_SPECS` in `gallery/pages/mod.rs`, plus `theme-preview` in `gallery/focused/` |
+
+When adding scenes, update the registry, renderer and corresponding slug lists
+in `scripts/pixel_parity.py`. Keep the extra tiles outside the reference parity
+set. Check `gallery/tests.rs` and the inventory in `llms.txt` together.
+
+Each example registers its own scenes. See `examples/hello.rs` for interaction
+tests, `form.rs` for validation, `theme_switch.rs` for custom themes and
+`workspace.rs` for navigation and overlays.
+
+## WebAssembly embeds
+
+Use `?component=button&embed=1&theme=dark` for the interactive stage. Omit
+`embed` for the standalone header. Use `component=theme-preview` for Theme
+Studio. Pass one of `component`, `tile`, `state` or `category` with a bare slug.
+`gallery/state.rs` resolves those selectors in that order.
+
+The iframe sends `runeheroui:ready` to its same-origin parent. Send messages
+to the iframe's `contentWindow` with the same target origin. Put `type` and
+the fields below on one object. See `gallery/web.rs` for parsing.
+
+| Message type | Fields | Effect |
+| --- | --- | --- |
+| `runeheroui:set-theme` | `dark` (boolean) | Changes appearance and the document theme attribute |
+| `runeheroui:set-theme-doc` | Optional `dark`, `reset`, `l`, `c`, `h`, `radius`, `borderWidth`, `vibrant` | Updates custom tokens or clears overrides with `reset: true` |
+| `runeheroui:set-accent` | `accent` set to `default-blue`, `emerald`, `rose` or `amber` | Applies a preset and clears the custom theme |
+| `runeheroui:set-view` | Optional `theme`, `component`, `tile`, `state`, `category` | Selecting a view clears overlays and state flags while preserving the accent and custom theme |
+| `runeheroui:set-state` | Optional booleans `disabled`, `invalid`, `pending` | Updates supported component states. Send after selecting a view |
 
 ## Headless CLI flags
 
-Every Rune app accepts inspection and capture flags after `--`:
+Pass Rune flags after `--`. Include `--snap` or `--tree` for a headless render.
 
 ```sh
 cargo run -- --list-scenes
 cargo run --example form -- --list-scenes
 cargo run -- --scene overview --theme dark --snap gallery-dark.png
-cargo run -- --scene tile:datepicker --theme light --snap datepicker-light.png
-cargo run -- --scene state:dropdown-open --theme dark --snap dropdown-open.png
-cargo run --example hello -- --scene on --tree tree.json
+cargo run -- --scene tile:datepicker --theme light --size 624x361 --scale 1 --settle --snap datepicker-light.png
+cargo run -- --scene state:dropdown-open --theme dark --size 624x361 --scale 1 --settle --snap dropdown-open.png
+cargo run -- --scene focused:button --theme dark --size 726x420 --scale 1 --settle --snap button.png --tree button.json
+cargo run --example hello -- --scene on --theme light --tree tree.json
 ```
 
 Use `--theme light` or `--theme dark` explicitly so captures are deterministic
@@ -55,37 +61,33 @@ regardless of host OS appearance.
 
 ## Capture and icon scripts
 
-`CARGO_TARGET_DIR=target` keeps the gallery binary and its captures inside this
-checkout. If your environment points that variable at a shared folder, another
-worktree can otherwise replace the binary between the build and the capture.
+Set `CARGO_TARGET_DIR=target` so another worktree cannot replace the binary
+between build and capture. The parity script requires Python with Pillow.
+The state sweep writes contact sheets. The focused sweep also audits layout
+using the JSON trees. Both run in light and dark mode.
 
-- **Interactive state sheets (36 captures across 18 `state:*` scenes × light &
-  dark):**
-  ```sh
-  export CARGO_TARGET_DIR=target
-  cargo build --bin rune-heroui-gallery --all-features
-  python3 scripts/pixel_parity.py --mode states \
-    --bin target/debug/rune-heroui-gallery \
-    --out-dir target/parity/states \
-    --jobs 4
-  ```
-- **Focused embed sweep (140 captures + `--tree` layout audit across 70
-  `focused:*` scenes × light & dark at `726×420`):**
-  ```sh
-  export CARGO_TARGET_DIR=target
-  cargo build --bin rune-heroui-gallery --all-features
-  python3 scripts/pixel_parity.py --mode focused \
-    --bin target/debug/rune-heroui-gallery \
-    --out-dir target/parity/focused \
-    --jobs 4
-  ```
-- **Icon table verification:**
-  ```sh
-  python3 -m py_compile scripts/sync_lucide.py
-  python3 scripts/sync_lucide.py --check
-  ```
-- **Headless video overlays:** Build with `--features keys-overlay` to enable
-  `--keys` and `--pointer` overlays for `scripts/record_parity_videos.py`.
+```sh
+export CARGO_TARGET_DIR=target
+cargo build --bin rune-heroui-gallery --all-features
+python3 scripts/pixel_parity.py --mode states \
+  --bin target/debug/rune-heroui-gallery --out-dir target/parity/states --jobs 4
+python3 scripts/pixel_parity.py --mode focused \
+  --bin target/debug/rune-heroui-gallery --out-dir target/parity/focused --jobs 4
+```
+
+For tile comparisons, supply `--ref-dir` pointing to the HeroGPUI `.shots`
+directory. For scripted videos, `scripts/record_parity_videos.py` needs
+ffmpeg and the `keys-overlay` feature for `--keys` and `--pointer`.
+
+For icon verification, the default source is
+`../HeroGPUI/crates/herogpui-components/assets/lucide`. If it lives elsewhere,
+pass `--lucide-dir` with the actual directory. Without the SVGs, run the
+catalog test and report that the source comparison was unavailable.
+
+```sh
+cargo test --lib theme::icons
+python3 scripts/sync_lucide.py --check
+```
 
 ## Evidence discipline
 

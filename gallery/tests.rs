@@ -33,6 +33,30 @@ fn press_key(rt: &mut Runtime<GalleryState>, key: Key, mods: Mods) {
 }
 
 #[test]
+fn agent_guide_matches_registered_scenes() {
+    let guide = include_str!("../llms.txt");
+    let count = |prefix: &str| {
+        SCENES
+            .iter()
+            .filter(|(id, _)| id.starts_with(prefix))
+            .count()
+    };
+    let shell = SCENES.iter().filter(|(id, _)| !id.contains(':')).count();
+    for (n, label) in [
+        (SCENES.len(), "gallery scenes"),
+        (shell, "shell scenes"),
+        (count("tile:"), "`tile:<slug>` scenes"),
+        (count("state:"), "`state:<name>` scenes"),
+        (count("focused:"), "`focused:<slug>` scenes"),
+    ] {
+        assert!(
+            guide.contains(&format!(" {n} {label}")),
+            "update llms.txt to say {n} {label}"
+        );
+    }
+}
+
+#[test]
 fn every_scene_renders_in_light_and_dark() {
     for dark in [false, true] {
         for (id, setup) in SCENES {

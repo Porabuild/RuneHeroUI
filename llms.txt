@@ -9,7 +9,7 @@
 - **Upstream runtime:** `https://github.com/anomalyco/rune` pinned at `rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7"` with zero `[patch.crates-io]` entries
 - **Repository:** `https://github.com/Porabuild/RuneHeroUI`
 - **Website & docs:** `https://porabuild.com/runeheroui/docs/getting-started`
-- **Raw llms.txt:** `https://porabuild.com/runeheroui/llms.txt`
+- [Current guide on main](https://raw.githubusercontent.com/Porabuild/RuneHeroUI/main/llms.txt)
 - **API docs (rustdoc):** `https://porabuild.github.io/RuneHeroUI/`
 - **License:** `Apache-2.0 AND ISC AND MIT` (see `LICENSE` and `NOTICE`)
 
@@ -17,13 +17,15 @@
 
 ## Installation
 
+For a new Rust 2024 binary, put these dependencies in `Cargo.toml` and the minimal app below in `src/main.rs`. The Rust minimum above applies to this checkout. For a release, use the Rust minimum and Rune revision in the tagged `Cargo.toml`.
+
 ```toml
 [dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "cd842ba4d8ebfe06e99ce02c7d44a562d170eea7" }
 rune-heroui = { git = "https://github.com/Porabuild/RuneHeroUI", tag = "v0.20.3" }
 ```
 
-Default Cargo (`libgit2`) resolves both git dependencies directly with no `CARGO_NET_GIT_FETCH_WITH_CLI` or `[patch.crates-io]` entries.
+If you only use Rune through this library, omit the direct `rune` dependency and add `use rune_heroui::rune;` to the app. Keep a single Rune revision so both libraries use the same `El` and `Cx` types.
 
 ### Cargo Features
 
@@ -51,8 +53,8 @@ Default Cargo (`libgit2`) resolves both git dependencies directly with no `CARGO
 
 ## Core Conventions
 
-- **Pure view functions:** Rune views take `fn(&State, &mut Cx<State>) -> El` (or `fn(cx: &mut Cx<()>) -> El`). There is no `Render` trait or retained widget entity.
-- **Shared theme `Kit`:** Call `let k = rune_heroui::theme::kit(cx.system_dark());` for default light/dark kits, or `to_kit(&theme)` / `kit_theme(theme)` / `kit_theme_pair(light, dark)` for custom themes. Prefer `theme::kit(dark)` over bare `kit(dark)` for clarity because `rune_heroui::kit` is also the `rune_kit` module path in type/path position.
+- **Pure view functions** `AppSpec::new` takes a view of type `fn(&S, &mut Cx<S>) -> El`. Use `fn view(_: &(), cx: &mut Cx<()>) -> El` for unit state. Keep mutable data in the app state and update it in typed callbacks.
+- **Shared theme** Call `let k = theme::kit(cx.system_dark());` inside the view to get a cached `&Kit` for the current appearance and blend mode. For a custom theme, `let k = theme::to_kit(&theme);` returns an owned `Kit`, so pass `&k` to builders. `theme::kit_theme(theme)` and `theme::kit_theme_pair(light, dark)` return a subtree `KitTheme`.
 - **`Color` vs `RgbaColor`:** At the crate root, `Color` is the semantic role enum (`Default | Accent | Success | Warning | Danger`). Use `RgbaColor` (`rune::Color`) for linear-sRGB RGBA values.
 - **Two-part overlay layer contract:** Inline widgets end in `.build(k) -> El`. Overlays and picker popovers (`AlertDialog`, `Autocomplete`, `ComboBox`, `CommandPalette`, `DatePicker`, `DateRangePicker`, `Drawer`, `Dropdown`, `HoverCard`, `Modal`, `Popover`, `Select`, `ToastRegion`, `Tooltip`, `ColorPicker`) take `.build(k, &mut layer) -> El`, returning the trigger inline and pushing floating surfaces into `layer: Vec<El>`. Mount once at the root with `rune_heroui::root(body, layer)`.
 
@@ -89,6 +91,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
             CardContent::new()
                 .child(
                     Switch::new(s.on)
+                        .key("switch")
                         .label("Studio lights")
                         .color(Color::Success)
                         .on_toggle(|s: &mut State| s.on = !s.on)
@@ -107,6 +110,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                 .child(spacer())
                 .child(
                     Button::new("Toggle")
+                        .key("toggle-btn")
                         .variant(Variant::Primary)
                         .on_press(|s: &mut State| {
                             s.on = !s.on;
@@ -122,9 +126,40 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 fn main() {
-    rune::run(AppSpec::new("Hello — RuneHeroUI", (460.0, 340.0), State::default, view));
+    rune::run(AppSpec::<State> {
+        scenes: &[("on", |s| s.on = true)],
+        ..AppSpec::new("Hello — RuneHeroUI", (460.0, 340.0), State::default, view)
+    });
+}
+
+#[test]
+fn toggle_changes_state() {
+    use rune::{Env, Runtime};
+
+    for dark in [false, true] {
+        let mut rt = Runtime::new(State::default(), view, (460.0, 340.0), Env::new(dark, 1.0));
+        rt.frame(0.0);
+        rt.settle_all();
+        let (x, y) = rt.find("toggle-btn").expect("Toggle button");
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.state.on);
+        assert_eq!(rt.state.presses, 1);
+    }
 }
 ```
+
+### Verify the app without a window
+
+Run these commands in the new app. The test clicks the button in both themes. The capture starts in the registered `on` scene and writes a PNG and a JSON tree in one run.
+
+```sh
+cargo test toggle_changes_state
+cargo run -- --scene on --theme dark --settle --snap hello.png --tree hello.json
+```
+
+Check that the switch is on and the button is visible. Check the bounds of `switch` and `toggle-btn` in `elements` or `rt.elements()`. Inspect `accessibility` in the tree or `rt.accessibility_json()` in a test for names and states. For apps without named scenes, omit `--scene on`.
 
 ### `rune-kit` Interop
 
@@ -132,7 +167,7 @@ fn main() {
 use rune_heroui::rune::{Cx, El, col};
 use rune_heroui::{Button, Color, RgbaColor, Variant, kit, root, theme};
 
-fn view(cx: &mut Cx<()>) -> El {
+fn view(_: &(), cx: &mut Cx<()>) -> El {
     let k = theme::kit(cx.system_dark());
     let layer = Vec::new();
     let _role: Color = Color::Accent;
@@ -258,23 +293,39 @@ Shared helpers: `ColorChannel`, `ColorSpace`, `HsbCoordinates`, `PickerColor`, `
 
 Re-exported civil date/time types come from `rune_headless::date_time` (`DateValue`, `TimeValue`, `DateTimeValue`, `DateRange`, `MonthGrid`, `Weekday`, `HourCycle`, etc.).
 
-## Headless Runtime, Gallery & CLI
+## Gallery and examples in the RuneHeroUI checkout
 
-- **Programmatic tests:** Construct `let mut rt = Runtime::new(state, view, (w, h), Env::new(dark, 1.0));`, drive with `rt.frame(0.0)`, `rt.settle_all()`, `rt.find("key")`, `rt.pointer_down(x, y)`, `rt.pointer_up(x, y)`, read state via `rt.state`, and assert layout/a11y via `rt.elements()` and `rt.accessibility_json()`.
-- **Binaries & examples:** `rune-heroui-gallery` (`cargo run`), `hello`, `form`, `theme_switch`, `workspace`.
-- **Gallery scenes (112 total):** 25 shell scenes (`overview`, `buttons`, `buttons-extras`, `surfaces`, `surfaces-extras`, `forms`, `forms-inputs`, `navigation`, `navigation-extras`, `colors`, `dates`, `overlays`, `states`, `rune-kit-interop`, `modal-open`, `alert-dialog-open`, `drawer-open`, `popover-open`, `tooltip-open`, `hover-card-open`, `dropdown-open`, `select-open`, `combobox-open`, `toast-open`, `command-palette-open`), 69 `tile:<slug>` scenes (66 parity + 3 extras: `commandpalette`, `heroicon`, `hovercard`), and 18 `state:<name>` scenes.
-- **CLI flags (after `--`):** `--list-scenes`, `--scene <name>`, `--theme light|dark`, `--snap out.png`, `--tree tree.json`.
-- **WebAssembly embed params (`gallery/web.rs`):** `?theme=dark|light`, `?embed=1`, `?category=<id>`, `?component=<slug>` (chromeless 1-to-1 single-component stage with `?embed=1`, standalone header otherwise; includes special slug `component=theme-preview` for the live Theme Studio stage), `?tile=<slug>`, `?state=<name>`. Same-origin `postMessage` bridge accepts `runeheroui:set-theme`, `runeheroui:set-theme-doc` (`dark`, `reset`, `l`, `c`, `h`, `radius`, `borderWidth`, `vibrant`), `runeheroui:set-accent` (`default-blue` | `emerald` | `rose` | `amber`), `runeheroui:set-state` (`disabled`, `invalid`, `pending`), and `runeheroui:set-view` (preserves `accent` and `custom_theme`).
+Run `cargo run -- --list-scenes` for the current registry in `gallery/main.rs`. Each binary registers its own scenes.
+
+### 182 gallery scenes
+
+- 25 shell scenes show categories, subviews and open overlays, including `overview` and `dropdown-open`.
+- 69 `tile:<slug>` scenes show 66 parity tiles plus `commandpalette`, `heroicon` and `hovercard`.
+- 18 `state:<name>` scenes isolate open overlays and forced states, including `state:dropdown-open`.
+- 70 `focused:<slug>` scenes show interactive embeds for the 69 components and `theme-preview`.
+
+Use `624x361` for tiles and states and `726x420` for focused embeds. Set the theme, scale and size explicitly to reproduce the parity captures.
 
 ```sh
 cargo run -- --list-scenes
-cargo run -- --scene overview --theme dark --snap gallery-dark.png
-cargo run -- --scene tile:datepicker --theme light --snap datepicker-light.png
-cargo run -- --scene state:dropdown-open --theme dark --snap dropdown-open.png
-cargo run --example hello -- --scene on --tree tree.json
+cargo run -- --scene overview --theme dark --snap overview.png
+cargo run -- --scene tile:datepicker --theme light --size 624x361 --scale 1 --settle --snap datepicker.png
+cargo run -- --scene state:dropdown-open --theme dark --size 624x361 --scale 1 --settle --snap dropdown.png
+cargo run -- --scene focused:button --theme dark --size 726x420 --scale 1 --settle --snap button.png --tree button.json
+cargo run --example hello -- --scene on --theme light --tree hello.json
 ```
 
+For working apps, see `examples/hello.rs` for interaction tests, `form.rs` for validation, `theme_switch.rs` for custom themes and `workspace.rs` for navigation and overlays.
+
+### WebAssembly gallery
+
+Use `?component=button&embed=1&theme=dark` for the focused stage without a header. Use `component=theme-preview` for Theme Studio. Other selectors are `tile`, `state` and `category`. Use bare slugs in URLs.
+
+The same-origin parent can wait for `runeheroui:ready` and send `runeheroui:set-theme`, `runeheroui:set-theme-doc`, `runeheroui:set-accent`, `runeheroui:set-view` and `runeheroui:set-state`. Send state flags after changing views because a view change resets them. See [the bridge payloads](https://github.com/Porabuild/RuneHeroUI/blob/main/docs/agents/headless-gallery.md) and `gallery/web.rs`.
+
 ## Verification Commands
+
+For repository changes, read `AGENTS.md` and `docs/agents/workflow.md`. In a new worktree, run `python3 scripts/seed_worktree.py` before building. Start with a focused test and choose the final checks for the files changed.
 
 ```sh
 cargo fmt --all -- --check
@@ -285,4 +336,5 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets --all-features
 cargo test --doc --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+python3 scripts/release.py check
 ```
